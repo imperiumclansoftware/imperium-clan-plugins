@@ -1,0 +1,38 @@
+{
+    "schema": 1,
+    "id": "imperium.wikipedia",
+    "name": "Wikipedia",
+    "version": "1.0.1",
+    "type": "service",
+    "description": "Service Wikipedia, Wikidata et Wikimedia Commons pour les autres plugins : recherche d’articles et résumés, fiche structurée d’une personne (dates, lieux, métiers, taille, identifiants et réseaux sociaux) et images libres de Commons avec auteur et licence. Réponses en cache, images servies par l’instance.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1.8",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Wikipedia\\",
+        "bundle": "Plugin\\Imperium\\Wikipedia\\WikipediaPlugin"
+    },
+    "settings": [
+        {
+            "code": "language",
+            "label": "Langue de Wikipedia",
+            "description": "Code de langue (ex. fr, en, de). Vide : langue de chaque membre, puis l’anglais si l’article n’existe pas.",
+            "type": "text",
+            "maxLength": 12
+        },
+        {
+            "code": "contact",
+            "label": "Contact pour Wikimedia",
+            "description": "Adresse e-mail ou site de l’administrateur, ajouté à l’en-tête User-Agent comme le demande la politique de Wikimedia. Recommandé : sans contact, Wikimedia limite bien plus vite le nombre de requêtes.",
+            "type": "text",
+            "maxLength": 200
+        },
+        {
+            "code": "cacheHours",
+            "label": "Durée du cache (heures)",
+            "type": "integer",
+            "default": 24,
+            "min": 1,
+            "max": 168
+        }
+    ]
+}

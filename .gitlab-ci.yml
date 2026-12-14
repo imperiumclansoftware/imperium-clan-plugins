@@ -1,0 +1,95 @@
+# Équivalent GitLab de .github/workflows : vérifications à chaque push ; tag « <id>@<version> » → paquet
+# <id>-<version>.zip déposé dans le registre de paquets générique du projet et lié à une release GitLab, que le
+# market importe depuis « Mon compte › Dépôts GitHub / GitLab ».
+# Dépôt du cœur privé : variable CI CORE_REPO_TOKEN (jeton en lecture seule) ; sinon clone anonyme.
+
+stages: [check, build, release]
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+.core: &core
+  - |
+    if [ -n "${CORE_REPO_TOKEN:-}" ]; then
+      git config --global url."https://x-access-token:${CORE_REPO_TOKEN}@github.com/".insteadOf "https://github.com/"
+    fi
+    tools/core.sh ${CORE_PHP:-}
+
+.php:
+  image: php:8.4-cli
+  variables:
+    CORE_PHP: --php
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git unzip libzip-dev nodejs > /dev/null
+    - docker-php-ext-install -j"$(nproc)" zip > /dev/null
+    - curl -fsSL https://getcomposer.org/download/latest-stable/composer.phar -o /usr/local/bin/composer && chmod +x /usr/local/bin/composer
+    - *core
+
+.node:
+  image: node:24
+  cache:
+    key:
+      files: [frontend/package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - *core
+    - (cd frontend && npm ci --no-audit --no-fund)
+
+php:
+  extends: .php
+  stage: check
+  script:
+    - tools/check.sh php
+
+front:
+  extends: .node
+  stage: check
+  script:
+    - (cd frontend && npm audit --audit-level=high)
+    - tools/check.sh front
+    - tools/check.sh i18n
+
+remotes:
+  extends: .node
+  stage: build
+  script:
+    - tools/build.sh all --front-only
+  artifacts:
+    paths: [frontend/dist/]
+    expire_in: 1 day
+
+package:
+  extends: .php
+  stage: build
+  needs: [php, remotes]
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^.+@.+$/'
+  script:
+    - read -r dir id version prerelease < <(tools/tag-info.sh "$CI_COMMIT_TAG")
+    - tools/build.sh "$id" --no-front -o dist
+    - zip="$id-$version.zip"
+    - 'curl -fsS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "dist/$zip" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$id/$version/$zip"'
+    - echo "PACKAGE_ZIP=$zip" >> release.env
+    - echo "PACKAGE_URL=$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$id/$version/$zip" >> release.env
+    - echo "PLUGIN_TITLE=$id $version" >> release.env
+  artifacts:
+    reports:
+      dotenv: release.env
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs: [package]
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^.+@.+$/'
+  script:
+    - echo "Release $PLUGIN_TITLE"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: $PLUGIN_TITLE
+    description: "Paquet $PACKAGE_ZIP pour le market d'Imperium Clan Central."
+    assets:
+      links:
+        - name: $PACKAGE_ZIP
+          url: $PACKAGE_URL
+          link_type: package

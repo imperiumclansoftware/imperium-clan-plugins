@@ -1,0 +1,18 @@
+# PHPStan des plugins (niveau max), avec l'autoload et les extensions du cœur : .core.neon est généré par
+# tools/core.sh (chemins du cœur de core.json ou d'ICC_CORE_DIR). Lancer : tools/check.sh php
+includes:
+    - .core.neon
+
+parameters:
+    level: max
+    paths:
+        - plugins/imperium-tmdb/backend/src
+        - plugins/imperium-celebrities/backend/src
+        - plugins/imperium-media/backend/src
+        - plugins/imperium-files/backend/src
+        - plugins/imperium-downloader/backend/src
+        - plugins/imperium-ninjas/backend/src
+        - plugins/imperium-wikipedia/backend/src
+        - plugins/imperium-immich/backend/src
+        - plugins/imperium-hello/backend/src
+        - tests

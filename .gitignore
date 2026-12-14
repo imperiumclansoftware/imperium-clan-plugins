@@ -1,0 +1,11 @@
+# Cœur préparé par tools/core.sh
+/.core/
+/.core.neon
+/.core-dir
+
+# Paquets construits (tools/build.sh)
+/dist/
+
+# Caches
+/.phpunit.cache/
+.php-cs-fixer.cache

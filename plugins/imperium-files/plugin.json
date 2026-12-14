@@ -1,0 +1,57 @@
+{
+    "schema": 1,
+    "id": "imperium.files",
+    "name": "Fichiers",
+    "version": "1.0.1",
+    "type": "feature",
+    "description": "Gestionnaire de fichiers : espace partagé (dossiers, envoi, renommage, déplacement, suppression) et fichiers publiés par les autres plugins (galeries des célébrités, images des fiches Médias…).",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1.9",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Files\\",
+        "bundle": "Plugin\\Imperium\\Files\\FilesPlugin"
+    },
+    "permissions": [
+        {
+            "code": "view",
+            "label": "Consulter les fichiers",
+            "description": "Parcourir et télécharger les fichiers de l'espace partagé et ceux des plugins auxquels le membre a accès."
+        },
+        {
+            "code": "manage",
+            "label": "Gérer les fichiers",
+            "description": "Créer des dossiers, envoyer, renommer, déplacer et supprimer des fichiers dans l'espace partagé."
+        }
+    ],
+    "roles": [
+        {
+            "code": "viewer",
+            "name": "Lecteur Fichiers",
+            "description": "Parcourt et télécharge les fichiers.",
+            "permissions": [
+                "view"
+            ]
+        },
+        {
+            "code": "manager",
+            "name": "Gestionnaire Fichiers",
+            "description": "Organise l'espace partagé : dossiers, envois, renommages, déplacements, suppressions.",
+            "permissions": [
+                "view",
+                "manage"
+            ]
+        }
+    ],
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "exposedModule": "./routes",
+        "menu": [
+            {
+                "label": "Fichiers",
+                "path": "",
+                "icon": "folder-open",
+                "permission": "view"
+            }
+        ]
+    }
+}

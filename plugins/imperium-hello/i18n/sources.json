@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "domain": "imperium.hello",
+  "sources": [
+    "Afficher la page Salutations et les messages du clan.",
+    "Personne n’a encore salué le clan.",
+    "Plugin d'exemple : les membres saluent le clan. Montre une entité, une migration, une API et une page Angular.",
+    "Plugin d’exemple : une entité, une migration, une API et une page Angular chargée à la demande.",
+    "Publier un message de salutation.",
+    "Saluer le clan",
+    "Salutations",
+    "Saluteur",
+    "Voir les salutations",
+    "Voit les salutations et salue le clan.",
+    "Votre message"
+  ]
+}

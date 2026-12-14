@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "domain": "imperium.wikipedia",
+  "locale": "en",
+  "translations": {
+    "Adresse e-mail ou site de l’administrateur, ajouté à l’en-tête User-Agent comme le demande la politique de Wikimedia. Recommandé : sans contact, Wikimedia limite bien plus vite le nombre de requêtes.": "Administrator e-mail address or website, added to the User-Agent header as required by the Wikimedia policy. Recommended: without a contact, Wikimedia throttles requests much sooner.",
+    "Code de langue (ex. fr, en, de). Vide : langue de chaque membre, puis l’anglais si l’article n’existe pas.": "Language code (e.g. fr, en, de). Empty: each member's language, then English if the article does not exist.",
+    "Contact pour Wikimedia": "Contact for Wikimedia",
+    "Durée du cache (heures)": "Cache duration (hours)",
+    "Introuvable sur Wikipedia.": "Not found on Wikipedia.",
+    "Langue de Wikipedia": "Wikipedia language",
+    "Requête Wikipedia invalide.": "Invalid Wikipedia request.",
+    "Service Wikipedia, Wikidata et Wikimedia Commons pour les autres plugins : recherche d’articles et résumés, fiche structurée d’une personne (dates, lieux, métiers, taille, identifiants et réseaux sociaux) et images libres de Commons avec auteur et licence. Réponses en cache, images servies par l’instance.": "Wikipedia, Wikidata and Wikimedia Commons service for other plugins: article search and summaries, structured person data (dates, places, occupations, height, identifiers and social networks) and free Commons images with author and licence. Cached responses, images served by the instance.",
+    "Textes de Wikipedia sous licence CC BY-SA ; données de Wikidata sous licence CC0 ; images de Wikimedia Commons sous la licence indiquée pour chacune.": "Wikipedia texts under the CC BY-SA licence; Wikidata data under CC0; Wikimedia Commons images under the licence stated for each.",
+    "Trop de requêtes vers Wikipedia : réessayez dans quelques secondes.": "Too many requests to Wikipedia: try again in a few seconds.",
+    "Wikipedia": "Wikipedia",
+    "Wikipedia est injoignable pour le moment.": "Wikipedia is unreachable right now."
+  }
+}

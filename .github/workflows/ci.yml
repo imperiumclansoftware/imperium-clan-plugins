@@ -1,0 +1,52 @@
+# Vérifications à chaque push et pull request : tests PHP, PHPStan, PHP-CS-Fixer, ESLint, traductions, builds.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version du cœur (core.json)
+        id: core
+        run: |
+          echo "repository=$(jq -r '.repository | sub("^https://github.com/"; "") | sub("\\.git$"; "")' core.json)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(jq -r .ref core.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Cœur d'Imperium Clan Central
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.core.outputs.repository }}
+          ref: ${{ steps.core.outputs.ref }}
+          path: .core
+          # Dépôt du cœur privé : secret CORE_REPO_TOKEN (jeton en lecture seule sur ce dépôt).
+          token: ${{ secrets.CORE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: zip
+          tools: composer
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: tools/core.sh --php
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npm audit --audit-level=high
+        working-directory: frontend
+      - run: tools/check.sh all
+      - run: tools/build.sh all

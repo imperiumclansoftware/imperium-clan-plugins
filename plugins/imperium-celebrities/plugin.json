@@ -1,0 +1,81 @@
+{
+    "schema": 1,
+    "id": "imperium.celebrities",
+    "name": "Célébrités",
+    "version": "2.4.0",
+    "type": "feature",
+    "description": "Fiches locales de célébrités : données fusionnées depuis TMDB, Wikidata / Wikipédia et API Ninjas (biographie, dates, nationalités, métiers, taille, fortune, réseaux sociaux), galerie d'images copiées depuis TMDB, Wikimedia Commons, un album Immich, les médias téléchargés ou un envoi, filmographie rattachée aux fiches Médias. Découverte des personnalités populaires et suivi par membre.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1.9",
+    "dependencies": {
+        "imperium.tmdb": "^1.2"
+    },
+    "optionalDependencies": {
+        "imperium.wikipedia": "^1.0",
+        "imperium.ninjas": "^1.1",
+        "imperium.immich": "^1.0",
+        "imperium.downloader": "^1.5",
+        "imperium.media": "^1.0"
+    },
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Celebrities\\",
+        "bundle": "Plugin\\Imperium\\Celebrities\\CelebritiesPlugin"
+    },
+    "permissions": [
+        {
+            "code": "edit",
+            "label": "Gérer les fiches de célébrités",
+            "description": "Créer, modifier, actualiser et supprimer les fiches, et gérer leurs galeries."
+        }
+    ],
+    "roles": [
+        {
+            "code": "editor",
+            "name": "Éditeur Célébrités",
+            "description": "Crée et tient à jour les fiches de célébrités et leurs galeries.",
+            "permissions": [
+                "edit"
+            ]
+        }
+    ],
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "exposedModule": "./routes",
+        "menu": [
+            {
+                "label": "Célébrités",
+                "path": "",
+                "icon": "star"
+            }
+        ],
+        "widgetsModule": "./widgets",
+        "widgets": [
+            {
+                "code": "celebrities",
+                "title": "Célébrités",
+                "description": "Carrousel de portraits : dernières fiches créées ou prochains anniversaires (au choix pour chaque widget) ; chaque portrait ouvre la fiche.",
+                "icon": "star",
+                "defaultSize": {
+                    "w": 6,
+                    "h": 4
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 4
+            },
+            {
+                "code": "week-birthdays",
+                "title": "Anniversaires de la semaine",
+                "description": "Célébrités nées un jour de la semaine en cours (lundi → dimanche), regroupées par jour avec l’âge atteint ; chaque nom ouvre la fiche.",
+                "icon": "calendar",
+                "defaultSize": {
+                    "w": 4,
+                    "h": 4
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 1
+            }
+        ]
+    }
+}

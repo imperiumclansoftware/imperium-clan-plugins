@@ -1,0 +1,17 @@
+# Sorties de build
+/dist
+/tmp
+/out-tsc
+/.angular
+
+# Node
+/node_modules
+npm-debug.log
+
+# Copie d'icc-sdk synchronisée depuis le cœur (tools/core.sh) : jamais modifiée ici
+/projects/icc-sdk
+
+# Éditeurs
+.idea/
+.vscode/*
+!.vscode/extensions.json

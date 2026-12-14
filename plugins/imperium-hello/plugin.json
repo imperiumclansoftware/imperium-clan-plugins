@@ -1,0 +1,48 @@
+{
+    "schema": 1,
+    "id": "imperium.hello",
+    "name": "Salutations",
+    "version": "1.3.0",
+    "description": "Plugin d'exemple : les membres saluent le clan. Montre une entité, une migration, une API et une page Angular.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Hello\\",
+        "bundle": "Plugin\\Imperium\\Hello\\HelloPlugin"
+    },
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "exposedModule": "./routes",
+        "menu": [
+            {
+                "label": "Salutations",
+                "path": "",
+                "icon": "message-circle",
+                "permission": "greetings.view"
+            }
+        ]
+    },
+    "permissions": [
+        {
+            "code": "greetings.view",
+            "label": "Voir les salutations",
+            "description": "Afficher la page Salutations et les messages du clan."
+        },
+        {
+            "code": "greetings.create",
+            "label": "Saluer le clan",
+            "description": "Publier un message de salutation."
+        }
+    ],
+    "roles": [
+        {
+            "code": "greeter",
+            "name": "Saluteur",
+            "description": "Voit les salutations et salue le clan.",
+            "permissions": [
+                "greetings.view",
+                "greetings.create"
+            ]
+        }
+    ]
+}

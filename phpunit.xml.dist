@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lancer avec le PHPUnit du cœur : tools/check.sh, ou "$ICC_CORE_DIR/backend/vendor/bin/phpunit" -c phpunit.xml.dist -->
+<phpunit colors="true"
+         failOnDeprecation="true"
+         failOnNotice="true"
+         failOnWarning="true"
+         bootstrap="tests/bootstrap.php"
+         cacheDirectory=".phpunit.cache"
+>
+    <php>
+        <ini name="display_errors" value="1" />
+        <ini name="error_reporting" value="-1" />
+        <server name="APP_ENV" value="test" force="true" />
+        <server name="SHELL_VERBOSITY" value="-1" />
+    </php>
+    <testsuites>
+        <testsuite name="Plugins">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

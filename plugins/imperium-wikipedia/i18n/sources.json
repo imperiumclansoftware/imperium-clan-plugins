@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "domain": "imperium.wikipedia",
+  "sources": [
+    "Adresse e-mail ou site de l’administrateur, ajouté à l’en-tête User-Agent comme le demande la politique de Wikimedia. Recommandé : sans contact, Wikimedia limite bien plus vite le nombre de requêtes.",
+    "Code de langue (ex. fr, en, de). Vide : langue de chaque membre, puis l’anglais si l’article n’existe pas.",
+    "Contact pour Wikimedia",
+    "Durée du cache (heures)",
+    "Introuvable sur Wikipedia.",
+    "Langue de Wikipedia",
+    "Requête Wikipedia invalide.",
+    "Service Wikipedia, Wikidata et Wikimedia Commons pour les autres plugins : recherche d’articles et résumés, fiche structurée d’une personne (dates, lieux, métiers, taille, identifiants et réseaux sociaux) et images libres de Commons avec auteur et licence. Réponses en cache, images servies par l’instance.",
+    "Textes de Wikipedia sous licence CC BY-SA ; données de Wikidata sous licence CC0 ; images de Wikimedia Commons sous la licence indiquée pour chacune.",
+    "Trop de requêtes vers Wikipedia : réessayez dans quelques secondes.",
+    "Wikipedia",
+    "Wikipedia est injoignable pour le moment."
+  ]
+}

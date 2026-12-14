@@ -1,0 +1,66 @@
+{
+    "schema": 1,
+    "id": "imperium.tmdb",
+    "name": "TMDB",
+    "version": "1.4.0",
+    "type": "service",
+    "description": "Service The Movie Database (TMDB) pour les autres plugins : recherche et fiches de films, séries et personnes, tendances, personnalités populaires, genres et images, plus un widget « Tendances » pour le tableau de bord. Jeton d’accès saisi dans les réglages, réponses en cache, langue de l’utilisateur.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1.2",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Tmdb\\",
+        "bundle": "Plugin\\Imperium\\Tmdb\\TmdbPlugin"
+    },
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "widgetsModule": "./widgets",
+        "widgets": [
+            {
+                "code": "trending",
+                "title": "Tendances TMDB",
+                "description": "Affiches des films et séries du moment (jour ou semaine), avec une recherche rapide au verso.",
+                "icon": "clapperboard",
+                "defaultSize": {
+                    "w": 6,
+                    "h": 4
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 3
+            }
+        ]
+    },
+    "settings": [
+        {
+            "code": "apiToken",
+            "label": "Jeton d’accès en lecture (API v4)",
+            "description": "Sur themoviedb.org : Paramètres › API › « Jeton d’accès en lecture de l’API ». Chiffré sur le serveur, jamais envoyé aux navigateurs.",
+            "type": "secret",
+            "required": true,
+            "maxLength": 1000
+        },
+        {
+            "code": "region",
+            "label": "Région",
+            "description": "Code pays ISO 3166-1 (ex. FR) : dates de sortie, classifications et titres régionaux.",
+            "type": "text",
+            "default": "FR",
+            "maxLength": 2
+        },
+        {
+            "code": "includeAdult",
+            "label": "Inclure les contenus pour adultes",
+            "type": "boolean",
+            "default": false
+        },
+        {
+            "code": "cacheHours",
+            "label": "Durée du cache des fiches (heures)",
+            "description": "Les recherches et tendances sont gardées 30 minutes, la configuration et les genres 24 heures.",
+            "type": "integer",
+            "default": 24,
+            "min": 1,
+            "max": 168
+        }
+    ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "domain": "imperium.hello",
+  "locale": "en",
+  "translations": {
+    "Afficher la page Salutations et les messages du clan.": "Show the Greetings page and the clan messages.",
+    "Personne n’a encore salué le clan.": "Nobody has greeted the clan yet.",
+    "Plugin d'exemple : les membres saluent le clan. Montre une entité, une migration, une API et une page Angular.": "Sample plugin: members greet the clan. Shows an entity, a migration, an API and an Angular page.",
+    "Plugin d’exemple : une entité, une migration, une API et une page Angular chargée à la demande.": "Sample plugin: an entity, a migration, an API and an Angular page loaded on demand.",
+    "Publier un message de salutation.": "Post a greeting message.",
+    "Saluer le clan": "Greet the clan",
+    "Salutations": "Greetings",
+    "Saluteur": "Greeter",
+    "Voir les salutations": "See greetings",
+    "Voit les salutations et salue le clan.": "Sees greetings and greets the clan.",
+    "Votre message": "Your message"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "domain": "imperium.immich",
+  "sources": [
+    "Adresse du serveur Immich",
+    "Clé d’API",
+    "Clé d’API Immich refusée ou droits insuffisants : vérifiez-la dans les réglages du plugin Immich.",
+    "Dans Immich : Paramètres du compte › Clés d’API. Droits nécessaires : album.read, asset.read, asset.view, asset.download, person.read, server.about. Chiffrée sur le serveur, jamais envoyée aux navigateurs.",
+    "Ex. https://photos.example.org ou http://192.168.1.20:2283 (réseau local). Préférez https : la clé d’API circule à chaque appel.",
+    "Format d’image non pris en charge.",
+    "Immich",
+    "Introuvable sur le serveur Immich.",
+    "Le serveur Immich est injoignable pour le moment.",
+    "Le service Immich n’est pas configuré : renseignez l’adresse et la clé d’API dans Administration › Plugins › Immich › Réglages.",
+    "Lecteur Immich",
+    "Parcourir la photothèque Immich",
+    "Parcourt la photothèque Immich et en importe des photos.",
+    "Requête Immich invalide.",
+    "Service Immich pour les autres plugins : albums, personnes reconnues et photos de votre serveur Immich, vignettes servies par l’instance et import d’images. Clé d’API chiffrée, accès réservé aux membres autorisés.",
+    "Trop de requêtes : réessayez dans quelques secondes.",
+    "Voir les albums, les personnes et les photos du serveur Immich configuré, et les importer dans les autres plugins."
+  ]
+}

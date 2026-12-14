@@ -1,0 +1,220 @@
+{
+    "schema": 1,
+    "id": "imperium.downloader",
+    "name": "Téléchargeur de médias",
+    "version": "1.5.0",
+    "type": "feature",
+    "description": "Téléchargez les vidéos, photos et sons d’une publication Instagram, Facebook, TikTok ou YouTube dans votre bibliothèque : file d’attente en tâche de fond, aperçu, conservation limitée, quotas par membre et cookies de connexion chiffrés pour les contenus réservés aux comptes.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1.4",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Downloader\\",
+        "bundle": "Plugin\\Imperium\\Downloader\\DownloaderPlugin"
+    },
+    "permissions": [
+        {
+            "code": "download",
+            "label": "Télécharger des médias",
+            "description": "Ajouter des liens à télécharger et gérer sa propre bibliothèque."
+        },
+        {
+            "code": "manage",
+            "label": "Gérer tous les téléchargements",
+            "description": "Voir, annuler et supprimer les téléchargements de tous les membres ; voir l’état des outils et le détail technique des erreurs."
+        }
+    ],
+    "roles": [
+        {
+            "code": "user",
+            "name": "Utilisateur du téléchargeur",
+            "description": "Télécharge des médias dans sa bibliothèque personnelle.",
+            "permissions": [
+                "download"
+            ]
+        },
+        {
+            "code": "manager",
+            "name": "Gestionnaire des téléchargements",
+            "description": "Télécharge et supervise les téléchargements de tous les membres.",
+            "permissions": [
+                "download",
+                "manage"
+            ]
+        }
+    ],
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "exposedModule": "./routes",
+        "widgetsModule": "./widgets",
+        "widgets": [
+            {
+                "code": "latest-accounts",
+                "title": "Derniers comptes téléchargés",
+                "description": "Carrousel de dix images, une par compte : le dernier téléchargement des comptes les plus récents d’un réseau social (au choix pour chaque widget), avec un lien vers leurs publications téléchargées.",
+                "icon": "image",
+                "permission": "download",
+                "defaultSize": {
+                    "w": 6,
+                    "h": 4
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 6
+            }
+        ],
+        "menu": [
+            {
+                "label": "Téléchargements",
+                "path": "",
+                "icon": "download",
+                "permission": "download"
+            }
+        ]
+    },
+    "settings": [
+        {
+            "code": "enableInstagram",
+            "label": "Autoriser Instagram",
+            "type": "boolean",
+            "default": true
+        },
+        {
+            "code": "enableFacebook",
+            "label": "Autoriser Facebook",
+            "type": "boolean",
+            "default": true
+        },
+        {
+            "code": "enableTikTok",
+            "label": "Autoriser TikTok",
+            "type": "boolean",
+            "default": true
+        },
+        {
+            "code": "enableYouTube",
+            "label": "Autoriser YouTube",
+            "type": "boolean",
+            "default": true
+        },
+        {
+            "code": "instagramCookies",
+            "label": "Cookies Instagram",
+            "description": "Session requise. Une publication : la valeur du cookie « sessionid » suffit. Parcourir un profil : l’en-tête Cookie complet (outils de développement › Réseau › requête vers instagram.com › « Cookie »). Compte dédié conseillé. Chiffré.",
+            "type": "secret",
+            "maxLength": 2000
+        },
+        {
+            "code": "facebookCookies",
+            "label": "Cookies Facebook",
+            "description": "Pour les contenus réservés aux comptes : « c_user=…; xs=… » (cookies de facebook.com, outils de développement › Application › Cookies). Compte dédié conseillé.",
+            "type": "secret",
+            "maxLength": 2000
+        },
+        {
+            "code": "tiktokCookies",
+            "label": "Cookies TikTok",
+            "description": "Facultatif : valeur du cookie « sessionid » de tiktok.com, pour les contenus soumis à une vérification d’âge.",
+            "type": "secret",
+            "maxLength": 2000
+        },
+        {
+            "code": "youtubeCookies",
+            "label": "Cookies YouTube",
+            "description": "Facultatif : en-tête Cookie de youtube.com, pour les vidéos soumises à une vérification d’âge ou réservées aux membres.",
+            "type": "secret",
+            "maxLength": 2000
+        },
+        {
+            "code": "maxHeight",
+            "label": "Définition vidéo maximale",
+            "type": "choice",
+            "default": "1080",
+            "choices": [
+                {
+                    "value": "2160",
+                    "label": "2160p (4K)"
+                },
+                {
+                    "value": "1440",
+                    "label": "1440p"
+                },
+                {
+                    "value": "1080",
+                    "label": "1080p"
+                },
+                {
+                    "value": "720",
+                    "label": "720p"
+                },
+                {
+                    "value": "480",
+                    "label": "480p"
+                }
+            ]
+        },
+        {
+            "code": "preferCompatible",
+            "label": "Privilégier la compatibilité (H.264)",
+            "description": "Vidéos lisibles par tous les navigateurs, parfois en définition plus basse (TikTok propose sa haute définition en H.265, souvent illisible dans Chrome et Firefox).",
+            "type": "boolean",
+            "default": true
+        },
+        {
+            "code": "maxFileSizeMb",
+            "label": "Taille maximale d’un fichier (Mo)",
+            "type": "integer",
+            "default": 1024,
+            "min": 10,
+            "max": 20480
+        },
+        {
+            "code": "maxDurationMinutes",
+            "label": "Durée maximale d’une vidéo (minutes)",
+            "type": "integer",
+            "default": 180,
+            "min": 1,
+            "max": 1440
+        },
+        {
+            "code": "jobTimeoutMinutes",
+            "label": "Délai maximal d’un téléchargement (minutes)",
+            "type": "integer",
+            "default": 30,
+            "min": 1,
+            "max": 240
+        },
+        {
+            "code": "retentionDays",
+            "label": "Conservation des fichiers (jours)",
+            "description": "Les téléchargements terminés sont effacés après ce délai.",
+            "type": "integer",
+            "default": 30,
+            "min": 1,
+            "max": 365
+        },
+        {
+            "code": "userQuotaMb",
+            "label": "Espace par membre (Mo)",
+            "type": "integer",
+            "default": 5120,
+            "min": 10,
+            "max": 1048576
+        },
+        {
+            "code": "dailyLimit",
+            "label": "Téléchargements par membre et par 24 heures",
+            "type": "integer",
+            "default": 50,
+            "min": 1,
+            "max": 1000
+        },
+        {
+            "code": "maxActive",
+            "label": "Téléchargements en attente par membre",
+            "type": "integer",
+            "default": 3,
+            "min": 1,
+            "max": 20
+        }
+    ]
+}

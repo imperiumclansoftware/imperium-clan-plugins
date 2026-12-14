@@ -1,0 +1,49 @@
+{
+    "schema": 1,
+    "id": "imperium.immich",
+    "name": "Immich",
+    "version": "1.0.0",
+    "type": "service",
+    "description": "Service Immich pour les autres plugins : albums, personnes reconnues et photos de votre serveur Immich, vignettes servies par l’instance et import d’images. Clé d’API chiffrée, accès réservé aux membres autorisés.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1.8",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Immich\\",
+        "bundle": "Plugin\\Imperium\\Immich\\ImmichPlugin"
+    },
+    "permissions": [
+        {
+            "code": "browse",
+            "label": "Parcourir la photothèque Immich",
+            "description": "Voir les albums, les personnes et les photos du serveur Immich configuré, et les importer dans les autres plugins."
+        }
+    ],
+    "roles": [
+        {
+            "code": "viewer",
+            "name": "Lecteur Immich",
+            "description": "Parcourt la photothèque Immich et en importe des photos.",
+            "permissions": [
+                "browse"
+            ]
+        }
+    ],
+    "settings": [
+        {
+            "code": "url",
+            "label": "Adresse du serveur Immich",
+            "description": "Ex. https://photos.example.org ou http://192.168.1.20:2283 (réseau local). Préférez https : la clé d’API circule à chaque appel.",
+            "type": "text",
+            "required": true,
+            "maxLength": 300
+        },
+        {
+            "code": "apiKey",
+            "label": "Clé d’API",
+            "description": "Dans Immich : Paramètres du compte › Clés d’API. Droits nécessaires : album.read, asset.read, asset.view, asset.download, person.read, server.about. Chiffrée sur le serveur, jamais envoyée aux navigateurs.",
+            "type": "secret",
+            "required": true,
+            "maxLength": 300
+        }
+    ]
+}

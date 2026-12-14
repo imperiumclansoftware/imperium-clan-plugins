@@ -1,0 +1,100 @@
+{
+    "schema": 1,
+    "id": "imperium.ninjas",
+    "name": "API Ninjas",
+    "version": "1.1.0",
+    "type": "service",
+    "description": "Service API Ninjas pour les autres plugins : citations, faits, blagues, devinettes, culture générale, histoire, célébrités, météo et prévisions, qualité de l’air, géocodage, taux de change, heure dans le monde et jours fériés. Quatre widgets d’accueil. Clé d’API chiffrée, quotas du compte suivis, aucune réponse conservée (offre gratuite).",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1.2",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Ninjas\\",
+        "bundle": "Plugin\\Imperium\\Ninjas\\NinjasPlugin"
+    },
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "widgetsModule": "./widgets",
+        "widgets": [
+            {
+                "code": "quote",
+                "title": "Citation du jour",
+                "description": "La citation du jour, et une autre au hasard d’un clic.",
+                "icon": "message-circle",
+                "defaultSize": {
+                    "w": 4,
+                    "h": 3
+                },
+                "minW": 3,
+                "minH": 2,
+                "maxInstances": 2
+            },
+            {
+                "code": "weather",
+                "title": "Météo",
+                "description": "Météo actuelle d’une ville au choix, prévisions sur cinq jours au verso.",
+                "icon": "globe",
+                "defaultSize": {
+                    "w": 4,
+                    "h": 3
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 4
+            },
+            {
+                "code": "daily",
+                "title": "Le saviez-vous ?",
+                "description": "Fait, blague, devinette, question de culture générale, conseil ou événement historique du jour, au choix.",
+                "icon": "info",
+                "defaultSize": {
+                    "w": 4,
+                    "h": 3
+                },
+                "minW": 3,
+                "minH": 2,
+                "maxInstances": 4
+            },
+            {
+                "code": "exchange",
+                "title": "Taux de change",
+                "description": "Cours quotidiens d’une devise vers celles de votre choix, convertisseur au verso.",
+                "icon": "link",
+                "defaultSize": {
+                    "w": 4,
+                    "h": 3
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 2
+            }
+        ]
+    },
+    "settings": [
+        {
+            "code": "apiKey",
+            "label": "Clé d’API",
+            "description": "Sur api-ninjas.com : Mon compte › « API Key ». Chiffrée sur le serveur, jamais envoyée aux navigateurs.",
+            "type": "secret",
+            "required": true,
+            "maxLength": 200
+        },
+        {
+            "code": "hourlyLimit",
+            "label": "Appels par heure",
+            "description": "Quota horaire de votre offre (gratuite : 100). Au-delà, les widgets affichent « réessayez plus tard ».",
+            "type": "integer",
+            "default": 100,
+            "min": 1,
+            "max": 1000000
+        },
+        {
+            "code": "monthlyLimit",
+            "label": "Appels par mois",
+            "description": "Quota mensuel de votre offre (gratuite : 3 000), compté par mois civil.",
+            "type": "integer",
+            "default": 3000,
+            "min": 1,
+            "max": 1000000000
+        }
+    ]
+}

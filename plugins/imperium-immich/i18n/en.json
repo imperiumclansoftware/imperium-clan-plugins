@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "domain": "imperium.immich",
+  "locale": "en",
+  "translations": {
+    "Adresse du serveur Immich": "Immich server address",
+    "Clé d’API": "API key",
+    "Clé d’API Immich refusée ou droits insuffisants : vérifiez-la dans les réglages du plugin Immich.": "Immich API key rejected or insufficient permissions: check it in the Immich plugin settings.",
+    "Dans Immich : Paramètres du compte › Clés d’API. Droits nécessaires : album.read, asset.read, asset.view, asset.download, person.read, server.about. Chiffrée sur le serveur, jamais envoyée aux navigateurs.": "In Immich: Account Settings › API Keys. Required permissions: album.read, asset.read, asset.view, asset.download, person.read, server.about. Encrypted on the server, never sent to browsers.",
+    "Ex. https://photos.example.org ou http://192.168.1.20:2283 (réseau local). Préférez https : la clé d’API circule à chaque appel.": "E.g. https://photos.example.org or http://192.168.1.20:2283 (local network). Prefer https: the API key is sent with every call.",
+    "Format d’image non pris en charge.": "Unsupported image format.",
+    "Immich": "Immich",
+    "Introuvable sur le serveur Immich.": "Not found on the Immich server.",
+    "Le serveur Immich est injoignable pour le moment.": "The Immich server is unreachable right now.",
+    "Le service Immich n’est pas configuré : renseignez l’adresse et la clé d’API dans Administration › Plugins › Immich › Réglages.": "The Immich service is not configured: enter the address and API key in Administration › Plugins › Immich › Settings.",
+    "Lecteur Immich": "Immich viewer",
+    "Parcourir la photothèque Immich": "Browse the Immich library",
+    "Parcourt la photothèque Immich et en importe des photos.": "Browses the Immich library and imports photos from it.",
+    "Requête Immich invalide.": "Invalid Immich request.",
+    "Service Immich pour les autres plugins : albums, personnes reconnues et photos de votre serveur Immich, vignettes servies par l’instance et import d’images. Clé d’API chiffrée, accès réservé aux membres autorisés.": "Immich service for other plugins: albums, recognised people and photos from your Immich server, thumbnails served by the instance and image import. Encrypted API key, access restricted to authorised members.",
+    "Trop de requêtes : réessayez dans quelques secondes.": "Too many requests: try again in a few seconds.",
+    "Voir les albums, les personnes et les photos du serveur Immich configuré, et les importer dans les autres plugins.": "View albums, people and photos from the configured Immich server, and import them into other plugins."
+  }
+}
