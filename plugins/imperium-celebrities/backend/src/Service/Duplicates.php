@@ -21,6 +21,16 @@ final readonly class Duplicates
     /** Taille maximale (pixels) d'une image décodée pour son empreinte : au-delà, mémoire trop sollicitée. */
     private const int MAX_PIXELS = 16_000_000;
     private const string FAILED_DUPLICATE = 'Cette image est déjà dans la galerie.';
+    /**
+     * Durée maximale (secondes) du calcul des empreintes manquantes dans une requête : une galerie importée avant les
+     * empreintes en compte des centaines, plus que ne le permet la limite d'exécution de PHP (30 s en production).
+     * Le reste est calculé aux appels suivants (`pending`).
+     */
+    public const float SCAN_BUDGET = 10.0;
+    /** Empreintes enregistrées par lot : le travail fait n'est pas perdu si la requête est interrompue. */
+    private const int FLUSH_EVERY = 10;
+    /** Empreinte d'une image illisible (jamais rapprochée d'une autre) : elle n'est pas recalculée à chaque analyse. */
+    public const string UNREADABLE = '-';
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -78,31 +88,40 @@ final readonly class Duplicates
     }
 
     /**
-     * Groupes de doublons de la galerie (empreintes calculées au besoin pour les images qui n'en ont pas encore).
+     * Groupes de doublons de la galerie. Les empreintes manquantes sont calculées pendant $budget secondes au plus
+     * (enregistrées au fur et à mesure) ; `pending` = images encore sans empreinte, à analyser par un nouvel appel.
      *
-     * @return array{groups: list<array{keep: CelebrityImage, remove: list<CelebrityImage>}>, failed: list<CelebrityImage>}
+     * @return array{groups: list<array{keep: CelebrityImage, remove: list<CelebrityImage>}>, failed: list<CelebrityImage>, pending: int}
      */
-    public function scan(Celebrity $celebrity): array
+    public function scan(Celebrity $celebrity, float $budget = self::SCAN_BUDGET): array
     {
+        $deadline = hrtime(true) + (int) ($budget * 1e9);
         /** @var list<CelebrityImage> $images */
         $images = $this->em->getRepository(CelebrityImage::class)->findBy(['celebrity' => $celebrity], ['createdAt' => 'ASC', 'id' => 'ASC'], Gallery::MAX_IMAGES);
         $failed = [];
         $ready = [];
-        $computed = false;
+        $computed = 0;
+        $pending = 0;
         foreach ($images as $image) {
             if (CelebrityImage::FAILED === $image->getStatus() && self::FAILED_DUPLICATE === $image->getError()) {
                 $failed[] = $image;
             } elseif (CelebrityImage::READY === $image->getStatus()) {
                 if (null === $image->getFingerprint()) {
-                    $image->setFingerprint($this->compute($celebrity, $image));
-                    $computed = true;
+                    if (hrtime(true) >= $deadline) {
+                        ++$pending;
+                        continue;
+                    }
+                    $image->setFingerprint($this->compute($celebrity, $image) ?? self::UNREADABLE);
+                    if (0 === ++$computed % self::FLUSH_EVERY) {
+                        $this->em->flush();
+                    }
                 }
-                if (null !== $image->getFingerprint()) {
+                if (self::UNREADABLE !== $image->getFingerprint()) {
                     $ready[] = $image;
                 }
             }
         }
-        if ($computed) {
+        if (0 !== $computed % self::FLUSH_EVERY) {
             $this->em->flush();
         }
 
@@ -142,12 +161,12 @@ final readonly class Duplicates
             $groups[] = ['keep' => $group[0], 'remove' => \array_slice($group, 1)];
         }
 
-        return ['groups' => $groups, 'failed' => $failed];
+        return ['groups' => $groups, 'failed' => $failed, 'pending' => $pending];
     }
 
     /**
      * Supprime les doublons demandés : seuls ceux que l'analyse désigne comme tels (jamais l'image conservée d'un
-     * groupe). La légende d'un doublon passe à l'image conservée qui n'en a pas.
+     * groupe, rien de ce qui n'est pas encore analysé). La légende d'un doublon passe à l'image conservée qui n'en a pas.
      *
      * @param list<string> $ids
      *
@@ -155,7 +174,7 @@ final readonly class Duplicates
      */
     public function remove(Celebrity $celebrity, array $ids): array
     {
-        $scan = $this->scan($celebrity);
+        $scan = $this->scan($celebrity, 0.0);
         /** @var array<string, array{0: CelebrityImage, 1: ?CelebrityImage}> $removable doublon → image conservée */
         $removable = [];
         foreach ($scan['groups'] as $group) {

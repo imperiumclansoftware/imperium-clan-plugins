@@ -114,12 +114,9 @@ export interface ImportedSheet extends Sheet {
 }
 
 /** Résultat de « Importer tout l'album » : photos ajoutées, recopiées (modifiées dans Immich ou en échec), à jour, refusées (galerie pleine). */
+/** Import de l'album Immich mis en file : le worker crée les images, la galerie les montre au fil des copies. */
 export interface ImmichAlbumImport {
-  readonly items: GalleryImage[];
-  readonly created: number;
-  readonly updated: number;
-  readonly unchanged: number;
-  readonly full: number;
+  readonly queued: boolean;
 }
 
 export interface Sheet extends SheetSummary {
@@ -215,6 +212,8 @@ export interface GalleryImage {
 export interface DuplicateScan {
   readonly groups: readonly { readonly keep: GalleryImage; readonly remove: readonly GalleryImage[] }[];
   readonly failed: readonly GalleryImage[];
+  /** Images pas encore analysées : rappeler `duplicates()` jusqu'à 0. */
+  readonly pending: number;
 }
 
 export interface GalleryPage {

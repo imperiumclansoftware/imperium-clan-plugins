@@ -17,6 +17,8 @@ use Plugin\Imperium\Celebrities\Dto\CelebrityInput;
 use Plugin\Imperium\Celebrities\Entity\Celebrity;
 use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
 use Plugin\Imperium\Celebrities\Message\ImportCelebrityImage;
+use Plugin\Imperium\Celebrities\Message\SyncCelebrityImmichAlbum;
+use Plugin\Imperium\Celebrities\MessageHandler\SyncCelebrityImmichAlbumHandler;
 use Plugin\Imperium\Celebrities\Service\CelebrityCatalog;
 use Plugin\Imperium\Celebrities\Service\CelebrityFiles;
 use Plugin\Imperium\Celebrities\Service\CelebrityFolders;
@@ -28,6 +30,7 @@ use Plugin\Imperium\Immich\Service\Immich;
 use Plugin\Imperium\Tmdb\Service\Tmdb;
 use Plugin\Imperium\Tmdb\Service\TmdbImages;
 use Plugin\Imperium\Wikipedia\Service\Wikipedia;
+use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -38,6 +41,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+use Symfony\Component\Uid\Uuid;
 
 /** Plugin de fonctionnalité imperium.celebrities, qui dépend du plugin de service imperium.tmdb. */
 final class CelebritiesTest extends TestCase
@@ -273,10 +277,67 @@ final class CelebritiesTest extends TestCase
         self::assertSame($portrait, $scan['groups'][1]['keep'], 'le portrait, même plus petit');
         self::assertSame([$copy], $scan['groups'][1]['remove']);
         self::assertSame([$refused], $scan['failed']);
+        self::assertSame(0, $scan['pending']);
 
         $result = (new Duplicates($em, $files, $gallery))->remove($celebrity, [$small->getId()->toRfc4122(), $large->getId()->toRfc4122(), $alone->getId()->toRfc4122()]);
         self::assertSame(['removed' => 1, 'skipped' => 2], $result, 'seuls les doublons désignés par l’analyse');
         self::assertSame('Festival de Cannes', $large->getCaption(), 'légende reprise par l’image conservée');
+    }
+
+    public function testDuplicateScanIsSlicedAndSkipsUnreadableImages(): void
+    {
+        $celebrity = new Celebrity('Cate Blanchett', null);
+        $images = [];
+        foreach ([1, 2, 3] as $n) {
+            $image = new CelebrityImage($celebrity, CelebrityImage::TMDB, '/missing'.$n.'.jpg', null);
+            $image->ready('absent'.$n.'.jpg', null, 'image/jpeg', 100, 100, 100, str_repeat('a', 64));
+            $images[] = $image;
+        }
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('findBy')->willReturn($images);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+        $dir = sys_get_temp_dir();
+        $files = new CelebrityFiles(new PluginStorage($dir, $dir));
+        $gallery = new Gallery($em, $this->createStub(MessageBusInterface::class), $files, new CelebrityFolders($em, $files), new TmdbImages(new MockHttpClient(), new NullLogger(), $dir), new NullLogger());
+        $duplicates = new Duplicates($em, $files, $gallery);
+
+        self::assertSame(3, $duplicates->scan($celebrity, 0.0)['pending'], 'budget écoulé : rien n’est calculé, tout reste à analyser');
+        self::assertNull($images[0]->getFingerprint());
+
+        $scan = $duplicates->scan($celebrity);
+        self::assertSame(0, $scan['pending']);
+        self::assertSame([], $scan['groups'], 'les images illisibles ne sont jamais rapprochées');
+        self::assertSame(Duplicates::UNREADABLE, $images[0]->getFingerprint(), 'marquée : pas recalculée à chaque analyse');
+    }
+
+    public function testAlbumImportJobStopsQuietlyWhenItCannotRun(): void
+    {
+        $celebrity = new Celebrity('Cate Blanchett', null);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('find')->willReturnCallback(static fn (string $class): ?object => Celebrity::class === $class ? $celebrity : null);
+        $dir = sys_get_temp_dir();
+        $files = new CelebrityFiles(new PluginStorage($dir, $dir));
+        $gallery = new Gallery($em, $this->createStub(MessageBusInterface::class), $files, new CelebrityFolders($em, $files), new TmdbImages(new MockHttpClient(), new NullLogger(), $dir), new NullLogger());
+        $logger = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $warnings = [];
+
+            public function log(mixed $level, string|\Stringable $message, array $context = []): void
+            {
+                if ('warning' === $level) {
+                    $this->warnings[] = (string) $message;
+                }
+            }
+        };
+        $handler = new SyncCelebrityImmichAlbumHandler($em, $gallery, $logger);
+
+        $handler(new SyncCelebrityImmichAlbum('pas-un-uuid', 'pas-un-uuid'));
+        self::assertSame([], $logger->warnings, 'message invalide ignoré');
+
+        // Fiche trouvée, mais plugin Immich absent : l'import s'arrête, journalisé, sans exception (pas de nouvelle tentative).
+        $handler(new SyncCelebrityImmichAlbum($celebrity->getId()->toRfc4122(), Uuid::v7()->toRfc4122()));
+        self::assertCount(1, $logger->warnings);
     }
 
     public function testSocialNetworksAreDeduplicatedAndChecked(): void

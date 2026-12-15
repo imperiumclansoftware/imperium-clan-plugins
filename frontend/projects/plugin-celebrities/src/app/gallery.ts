@@ -168,6 +168,8 @@ export class Gallery {
   private readonly t = this.i18n.scope(DOMAIN);
   private readonly destroyRef = inject(DestroyRef);
   private poll: ReturnType<typeof setTimeout> | null = null;
+  /** Fin (horodatage) du rechargement de la galerie après le lancement d'un import d'album Immich. */
+  private albumImportUntil = 0;
 
   readonly sheet = input.required<Sheet>();
   readonly status = input<SheetStatus | undefined>();
@@ -269,12 +271,12 @@ export class Gallery {
     this.notice.set(null);
     this.error.set(null);
     this.api.importImmichAlbum(this.sheet().id).subscribe({
-      next: (r) => {
+      next: () => {
         this.syncing.set(false);
-        const parts = [this.t('{created} photo(s) ajoutée(s), {updated} recopiée(s), {unchanged} déjà à jour.', { created: r.created, updated: r.updated, unchanged: r.unchanged })];
-        if (r.full > 0) parts.push(this.t('{count} photo(s) non ajoutée(s) : la galerie est pleine.', { count: r.full }));
-        this.notice.set(parts.join(' '));
-        if (r.created > 0 || r.updated > 0) this.load(1);
+        this.notice.set(this.t('Import de l’album lancé en arrière-plan : les photos apparaissent dans la galerie au fil des copies.'));
+        // Le worker crée les images quelques secondes plus tard : la galerie est relue pendant une minute.
+        this.albumImportUntil = Date.now() + 60_000;
+        this.schedulePolling();
       },
       error: (e: unknown) => {
         this.syncing.set(false);
@@ -403,7 +405,7 @@ export class Gallery {
   /** Copies en cours : la première page est rechargée toutes les 3 s jusqu'à ce qu'elles soient terminées. */
   private schedulePolling(): void {
     this.stopPolling();
-    if (!this.images().some((i) => i.status === 'pending')) return;
+    if (!this.images().some((i) => i.status === 'pending') && Date.now() > this.albumImportUntil) return;
     this.poll = setTimeout(() => {
       this.poll = null;
       const hadPortrait = this.images().some((i) => i.portrait);

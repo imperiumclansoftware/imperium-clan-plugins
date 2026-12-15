@@ -14,6 +14,7 @@ use Plugin\Imperium\Celebrities\Dto\ImmichAlbumInput;
 use Plugin\Imperium\Celebrities\Dto\PortraitInput;
 use Plugin\Imperium\Celebrities\Entity\Celebrity;
 use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
+use Plugin\Imperium\Celebrities\Message\SyncCelebrityImmichAlbum;
 use Plugin\Imperium\Celebrities\Service\CelebrityFiles;
 use Plugin\Imperium\Celebrities\Service\Clean;
 use Plugin\Imperium\Celebrities\Service\Duplicates;
@@ -33,6 +34,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -60,6 +62,7 @@ final class GalleryController extends AbstractController
         private readonly Gallery $gallery,
         private readonly CelebrityFiles $files,
         private readonly Duplicates $duplicates,
+        private readonly MessageBusInterface $bus,
         #[Autowire(service: 'limiter.imperium_celebrities_user')] private readonly RateLimiterFactoryInterface $limiter,
         private readonly ?MediaLibrary $library = null,
         private readonly ?Immich $immich = null,
@@ -147,8 +150,9 @@ final class GalleryController extends AbstractController
     }
 
     /**
-     * Importe tout l'album Immich rattaché : nouvelles photos ajoutées, photos modifiées dans Immich ou en échec
-     * recopiées (tâches de fond).
+     * Importe tout l'album Immich rattaché, en tâche de fond (worker) : nouvelles photos ajoutées, photos modifiées
+     * dans Immich ou en échec recopiées. Un grand album dépasse la durée d'une requête HTTP : la route vérifie
+     * seulement que l'import est possible, puis répond 202 ; les images apparaissent dans la galerie au fil des copies.
      */
     #[Route('/celebrities/{id}/immich-album/import', name: 'gallery_immich_album_import', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
     #[IsGranted(SheetController::PERMISSION_EDIT)]
@@ -159,29 +163,21 @@ final class GalleryController extends AbstractController
         if (!$this->gallery->available(CelebrityImage::IMMICH)) {
             return $this->error('Cette source d’images n’est pas disponible.', Response::HTTP_CONFLICT);
         }
+        if (null === $celebrity->getImmichAlbumId()) {
+            return $this->error('Aucun album Immich n’est rattaché à cette fiche.', Response::HTTP_CONFLICT);
+        }
         if (!$this->limiter->create((string) $user->getId())->consume(20)->isAccepted()) {
             return $this->error('Trop de requêtes : réessayez dans quelques secondes.', Response::HTTP_TOO_MANY_REQUESTS);
         }
-        try {
-            $result = $this->gallery->syncImmichAlbum($celebrity, $user);
-        } catch (GalleryException $e) {
-            return $this->error($e->getMessage(), Response::HTTP_CONFLICT);
-        } catch (ImmichException $e) {
-            return $this->error($e, ImmichException::NOT_FOUND === $e->kind ? Response::HTTP_NOT_FOUND : Response::HTTP_BAD_GATEWAY);
-        }
+        $this->bus->dispatch(new SyncCelebrityImmichAlbum($celebrity->getId()->toRfc4122(), $user->getId()->toRfc4122()));
 
-        return $this->json([
-            'items' => array_map(fn (CelebrityImage $i): array => $this->image($i, $celebrity), $result['created']),
-            'created' => \count($result['created']),
-            'updated' => $result['updated'],
-            'unchanged' => $result['unchanged'],
-            'full' => $result['full'],
-        ], Response::HTTP_ACCEPTED);
+        return $this->json(['queued' => true], Response::HTTP_ACCEPTED);
     }
 
     /**
      * Doublons de la galerie à confirmer : groupes {keep, remove} d'une même photo (empreinte visuelle proche) et copies
-     * refusées car déjà présentes.
+     * refusées car déjà présentes. Les empreintes manquantes sont calculées par tranches de Duplicates::SCAN_BUDGET
+     * secondes : tant que `pending` > 0, le client rappelle la route.
      */
     #[Route('/celebrities/{id}/duplicates', name: 'gallery_duplicates', requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
     #[IsGranted(SheetController::PERMISSION_EDIT)]
@@ -202,6 +198,8 @@ final class GalleryController extends AbstractController
                 'remove' => array_map(fn (CelebrityImage $i): array => $this->image($i, $celebrity), $g['remove']),
             ], $scan['groups']),
             'failed' => array_map(fn (CelebrityImage $i): array => $this->image($i, $celebrity), $scan['failed']),
+            // Images pas encore analysées (galerie importée avant les empreintes) : le client rappelle la route.
+            'pending' => $scan['pending'],
         ]);
     }
 

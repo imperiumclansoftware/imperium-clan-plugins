@@ -7,9 +7,7 @@
     "{count} champs ne sont plus actualisés depuis les sources.": "{count} fields are no longer refreshed from the sources.",
     "{count} doublon(s) supprimé(s).": "{count} duplicate(s) deleted.",
     "{count} films et séries": "{count} movies and TV shows",
-    "{count} photo(s) non ajoutée(s) : la galerie est pleine.": "{count} photo(s) not added: the gallery is full.",
     "{count} sélectionnée(s)": "{count} selected",
-    "{created} photo(s) ajoutée(s), {updated} recopiée(s), {unchanged} déjà à jour.": "{created} photo(s) added, {updated} copied again, {unchanged} already up to date.",
     "{name} : image trop volumineuse (25 Mo au plus).": "{name}: image too large (25 MB at most).",
     "à jour": "up to date",
     "À venir": "Upcoming",
@@ -30,6 +28,7 @@
     "Album Immich introuvable.": "Immich album not found.",
     "Album introuvable dans Immich": "Album not found in Immich",
     "Albums": "Albums",
+    "Analyse des images : {count} restante(s)…": "Analyzing images: {count} left…",
     "Anniversaires de la semaine": "Birthdays this week",
     "Annuler": "Cancel",
     "Aucun album": "No album",
@@ -81,6 +80,7 @@
     "Crée et tient à jour les fiches de célébrités et leurs galeries.": "Creates and maintains celebrity entries and their galleries.",
     "Créer « {name} »": "Create “{name}”",
     "Créer la fiche": "Create entry",
+    "Créer les fiches Médias manquantes ({count})": "Create missing Media entries ({count})",
     "Créer, modifier, actualiser et supprimer les fiches, et gérer leurs galeries.": "Create, edit, refresh and delete entries, and manage their galleries.",
     "Créez-en depuis l’onglet « Découvrir » ou avec « Nouvelle fiche ».": "Create some from the “Discover” tab or with “New entry”.",
     "Décédé(e)": "Deceased",
@@ -118,6 +118,7 @@
     "Film": "Movie",
     "Filmographie": "Filmography",
     "Films": "Movies",
+    "Films et séries TV, en arrière-plan.": "Movies and TV shows, in the background.",
     "Filtrer": "Filter",
     "Filtrer la filmographie": "Filter the filmography",
     "Fortune estimée": "Estimated net worth",
@@ -138,6 +139,7 @@
     "Image trop volumineuse (25 Mo au plus).": "Image too large (25 MB at most).",
     "Images proposées": "Suggested images",
     "Import de l’album impossible pour le moment.": "The album cannot be imported right now.",
+    "Import de l’album lancé en arrière-plan : les photos apparaissent dans la galerie au fil des copies.": "Album import started in the background: photos appear in the gallery as they are copied.",
     "Importer tout l’album": "Import the whole album",
     "Impossible de rattacher l’album pour le moment.": "The album cannot be linked right now.",
     "Interprétation": "Acting",
@@ -263,8 +265,6 @@
     "Vous n’avez pas accès à cette source d’images.": "You do not have access to this image source.",
     "Vous n’avez pas le droit de créer des fiches Médias.": "You are not allowed to create Media entries.",
     "Vous ne suivez encore personne : utilisez le bouton « Suivre » d’une personnalité.": "You are not following anyone yet: use a person’s “Follow” button.",
-    "Vous suivez déjà {max} célébrités : retirez-en avant d’en ajouter.": "You already follow {max} celebrities: remove some before adding more.",
-    "Créer les fiches Médias manquantes ({count})": "Create missing Media entries ({count})",
-    "Films et séries TV, en arrière-plan.": "Movies and TV shows, in the background."
+    "Vous suivez déjà {max} célébrités : retirez-en avant d’en ajouter.": "You already follow {max} celebrities: remove some before adding more."
   }
 }

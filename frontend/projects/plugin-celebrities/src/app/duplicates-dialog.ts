@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UiAlert, UiBadge, UiButton, UiCheckbox, UiDialog, UiDialogFooter, UiLoader } from 'ic-angular-uikit';
 import { I18n, TranslatePipe } from 'icc-sdk';
 import { DOMAIN, DuplicateScan, GalleryImage, IMAGE_SOURCES, SheetsApi, apiError } from './api';
@@ -17,7 +18,9 @@ import { AssetPipe } from './asset';
       @if (error(); as e) {
         <ui-alert tone="danger">{{ e }}</ui-alert>
       }
-      @if (scan(); as s) {
+      @if (analyzing(); as left) {
+        <ui-loader [label]="'Analyse des images : {count} restante(s)…' | t: { count: left }" />
+      } @else if (scan(); as s) {
         @if (s.groups.length === 0 && s.failed.length === 0) {
           <p>{{ 'Aucun doublon dans cette galerie.' | t }}</p>
         } @else {
@@ -74,6 +77,7 @@ import { AssetPipe } from './asset';
 export class DuplicatesDialog implements OnInit {
   private readonly api = inject(SheetsApi);
   private readonly t = inject(I18n).scope(DOMAIN);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly sheetId = input.required<string>();
   readonly closed = output();
@@ -87,13 +91,30 @@ export class DuplicatesDialog implements OnInit {
   protected readonly removing = signal(false);
   protected readonly count = computed(() => this.selected().size + (this.failedSelected() ? (this.scan()?.failed.length ?? 0) : 0));
 
+  /** Images restant à analyser (première analyse d'une grande galerie, faite par tranches côté serveur). */
+  protected readonly analyzing = signal(0);
+
   ngOnInit(): void {
-    this.api.duplicates(this.sheetId()).subscribe({
+    this.load();
+  }
+
+  /** Rappelle l'analyse tant que le serveur signale des images en attente (chaque appel en traite une tranche). */
+  private load(): void {
+    this.api.duplicates(this.sheetId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (scan) => {
+        if (scan.pending > 0) {
+          this.analyzing.set(scan.pending);
+          this.load();
+          return;
+        }
+        this.analyzing.set(0);
         this.scan.set(scan);
         this.selected.set(new Set(scan.groups.flatMap((g) => g.remove.map((i) => i.id))));
       },
-      error: (e: unknown) => this.error.set(apiError(e, this.t('Recherche des doublons impossible pour le moment.'))),
+      error: (e: unknown) => {
+        this.analyzing.set(0);
+        this.error.set(apiError(e, this.t('Recherche des doublons impossible pour le moment.')));
+      },
     });
   }
 
