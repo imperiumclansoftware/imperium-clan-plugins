@@ -30,6 +30,8 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 final readonly class Gallery
 {
     public const int MAX_IMAGES = 1000;
+    /** Pages de 200 photos lues au plus dans un album Immich (« Importer tout l'album »). */
+    private const int MAX_ALBUM_PAGES = 25;
     private const int MAX_ATTEMPTS = 4;
     public const string TMDB_PATTERN = '/^\/[A-Za-z0-9]{6,64}\.(?:jpg|png)$/';
     public const string DOWNLOAD_PATTERN = '/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/';
@@ -110,6 +112,66 @@ final readonly class Gallery
         }
 
         return $created;
+    }
+
+    /**
+     * Importe tout l'album Immich rattaché à la fiche : les photos absentes de la galerie sont ajoutées (dans la limite
+     * de la galerie), celles dont la révision a changé dans Immich (fichier remplacé, modifié, pivoté) et celles en
+     * échec sont recopiées ; légende et portrait sont conservés. Une photo retirée de l'album reste dans la galerie.
+     *
+     * @return array{created: list<CelebrityImage>, updated: int, unchanged: int, full: int}
+     */
+    public function syncImmichAlbum(Celebrity $celebrity, ?User $user): array
+    {
+        $immich = $this->immich ?? throw new GalleryException(Translator::mark('Le plugin Immich n’est pas actif.'));
+        $album = $celebrity->getImmichAlbumId() ?? throw new GalleryException(Translator::mark('Aucun album Immich n’est rattaché à cette fiche.'));
+
+        /** @var array<string, ?string> $revisions révision Immich par photo de l'album */
+        $revisions = [];
+        $next = null;
+        for ($page = 0; $page < self::MAX_ALBUM_PAGES; ++$page) {
+            $result = $immich->assets('album', $album, $next, 200);
+            foreach ($result['items'] as $asset) {
+                $revisions[$asset['id']] ??= $asset['revision'] ?? null;
+            }
+            $next = $result['next'];
+            if (null === $next) {
+                break;
+            }
+        }
+
+        $updated = 0;
+        $unchanged = 0;
+        $requeue = [];
+        /** @var list<CelebrityImage> $known */
+        $known = [] === $revisions ? [] : $this->em->getRepository(CelebrityImage::class)->findBy(['celebrity' => $celebrity, 'source' => CelebrityImage::IMMICH, 'sourceRef' => array_keys($revisions)]);
+        foreach ($known as $image) {
+            $revision = $revisions[$image->getSourceRef()];
+            if (CelebrityImage::FAILED === $image->getStatus()) {
+                $requeue[] = $image;
+            } elseif (CelebrityImage::READY === $image->getStatus() && null !== $revision && null !== $image->getSourceRevision() && $revision !== $image->getSourceRevision()) {
+                $requeue[] = $image;
+            } else {
+                // Importée avant le suivi des révisions : la révision actuelle sert de référence.
+                if (null === $image->getSourceRevision() && CelebrityImage::READY === $image->getStatus()) {
+                    $image->setSourceRevision($revision);
+                }
+                ++$unchanged;
+            }
+        }
+        foreach ($requeue as $image) {
+            $image->retry();
+            ++$updated;
+        }
+        $this->em->flush();
+        foreach ($requeue as $image) {
+            $this->bus->dispatch(new ImportCelebrityImage($image->getId()->toRfc4122()));
+        }
+
+        $missing = array_values(array_diff(array_keys($revisions), array_map(static fn (CelebrityImage $i): string => $i->getSourceRef(), $known)));
+        $created = $this->enqueue($celebrity, CelebrityImage::IMMICH, $missing, $user);
+
+        return ['created' => $created, 'updated' => $updated, 'unchanged' => $unchanged, 'full' => \count($missing) - \count($created)];
     }
 
     /** Remet en file une image en échec. */
@@ -230,6 +292,7 @@ final readonly class Gallery
         $this->files->remove($previous ?? $folder, $image->getFile());
         $this->files->remove($previous ?? $folder, $image->getThumb());
         $image->ready($stored['name'], $thumbName, $stored['mime'], $stored['width'], $stored['height'], \strlen($content), hash('sha256', $content));
+        $image->setFingerprint((null !== $thumbName ? Duplicates::fingerprint((string) $thumb) : null) ?? Duplicates::fingerprint($content));
         if (null === $celebrity->getPortraitId()) {
             $celebrity->setPortrait($image->getId());
         }
@@ -292,6 +355,7 @@ final readonly class Gallery
                 $immich = $this->immich ?? throw new GalleryException(Translator::mark('Le plugin Immich n’est pas actif.'));
                 $full = $immich->download($ref, CelebrityFiles::MAX_BYTES);
                 $image->describe(null, null, null, null, Clean::text($full['asset']['fileName'], 200));
+                $image->setSourceRevision($full['asset']['revision'] ?? null);
                 try {
                     $thumb = $immich->thumbnail($ref, 'preview')['content'];
                 } catch (ImmichException) {

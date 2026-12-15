@@ -83,7 +83,7 @@ const POLL_MS = 4000;
           </figure>
           <div class="nav">
             <button uiButton variant="ghost" icon="media:chevron-left" [disabled]="!canMove(-1)" (click)="move(-1)">{{ 'Précédente' | t }}</button>
-            <a uiButton variant="ghost" icon="lucide:download" [href]="img.fileUrl | asset" download>{{ 'Télécharger' | t }}</a>
+            <a uiButton variant="ghost" icon="fa:download" [href]="img.fileUrl | asset" download>{{ 'Télécharger' | t }}</a>
             <button uiButton variant="ghost" icon="media:chevron-right" [disabled]="!canMove(1)" (click)="move(1)">{{ 'Suivante' | t }}</button>
           </div>
         }

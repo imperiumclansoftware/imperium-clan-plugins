@@ -16,10 +16,10 @@ const EMPTY: SheetList = { items: [], total: 0, page: 0, pages: 1 };
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bar">
-      <ui-text-field class="search" [label]="'Rechercher une fiche' | t" type="search" prefixIcon="lucide:search" clearable
+      <ui-text-field class="search" [label]="'Rechercher une fiche' | t" type="search" prefixIcon="fa:magnifying-glass" clearable
                      [ngModel]="query()" (ngModelChange)="search($event)" />
       @if (canEdit()) {
-        <button uiButton icon="lucide:plus" (click)="create.emit()">{{ 'Nouvelle fiche' | t }}</button>
+        <button uiButton icon="fa:plus" (click)="create.emit()">{{ 'Nouvelle fiche' | t }}</button>
       }
     </div>
     @if (error(); as e) {

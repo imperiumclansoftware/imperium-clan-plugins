@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { UiAlert, UiBadge, UiButton, UiDialog, UiDialogFooter, UiLoader, UiTab, UiTabContent, UiTabs } from 'ic-angular-uikit';
+import { UiAlert, UiBadge, UiButton, UiButtonGroup, UiDialog, UiDialogFooter, UiLoader, UiTab, UiTabContent, UiTabs } from 'ic-angular-uikit';
 import { I18n, IccCurrencyPipe, IccDatePipe, TmdbClient, TranslatePipe, i18nKey } from 'icc-sdk';
 import { DEPARTMENTS, DOMAIN, GENDERS, PLATFORMS, SOURCE_LABELS, Sheet, SheetCredit, SheetsApi, SourceName, apiError } from './api';
 import { Gallery } from './gallery';
@@ -10,6 +11,7 @@ import { CreditCard } from './credit-card';
 import { AssetPipe } from './asset';
 
 const PAGE = 48;
+const BROWSABLE: ReadonlySet<string> = new Set(['instagram', 'facebook', 'tiktok', 'youtube']);
 
 /**
  * Fiche locale d'une célébrité : identité, réseaux, sources, puis onglets Biographie, Galerie, Films et Séries TV
@@ -17,10 +19,15 @@ const PAGE = 48;
  */
 @Component({
   selector: 'celeb-sheet-page',
-  imports: [AssetPipe, IccCurrencyPipe, IccDatePipe, RouterLink, TranslatePipe, UiAlert, UiBadge, UiButton, UiDialog, UiDialogFooter, UiLoader, UiTab, UiTabContent, UiTabs, CreditCard, Gallery, SheetForm],
+  imports: [AssetPipe, IccCurrencyPipe, IccDatePipe, RouterLink, TranslatePipe, UiAlert, UiBadge, UiButton, UiButtonGroup, UiDialog, UiDialogFooter, UiLoader, UiTab, UiTabContent, UiTabs, CreditCard, Gallery, SheetForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/p/imperium.celebrities">← {{ 'Toutes les célébrités' | t }}</a></p>
+    <p><a uiButton variant="ghost" size="sm" icon="celeb:arrow-left" routerLink="/p/imperium.celebrities">{{ 'Toutes les célébrités' | t }}</a></p>
+    @if (mediaQueued()) {
+      <ui-alert tone="info" dismissible (dismissed)="mediaQueued.set(false)">
+        {{ 'Les fiches Médias de sa filmographie sont créées en arrière-plan : elles apparaissent peu à peu dans les onglets Films et Séries TV.' | t }}
+      </ui-alert>
+    }
 
     @if (sheet.error(); as e) {
       <ui-alert tone="danger">{{ message(e) }}</ui-alert>
@@ -97,9 +104,17 @@ const PAGE = 48;
             <ul class="socials" [attr.aria-label]="'Réseaux sociaux' | t">
               @for (s of c.socials; track s.platform + s.handle) {
                 <li>
-                  <a uiButton variant="outline" size="sm" icon="lucide:external-link" [href]="s.url" target="_blank" rel="noopener noreferrer">
-                    {{ platform(s.platform) | t }} · {{ s.handle }}
-                  </a>
+                  <ui-button-group size="sm" [ariaLabel]="platform(s.platform) | t">
+                    <a uiButton variant="outline" icon="fa:arrow-up-right-from-square" [href]="s.url" target="_blank" rel="noopener noreferrer">
+                      {{ platform(s.platform) | t }} · {{ s.handle }}
+                    </a>
+                    @if (canBrowse() && browsable(s.platform)) {
+                      <a uiButton variant="outline" icon="fa:download" routerLink="/p/imperium.downloader"
+                         [queryParams]="{ view: 'browse', platform: s.platform, account: s.url || '@' + s.handle }"
+                         [attr.aria-label]="'Parcourir le compte {platform} dans Téléchargements' | t: { platform: platform(s.platform) | t }"
+                         [attr.title]="'Parcourir dans Téléchargements' | t"></a>
+                    }
+                  </ui-button-group>
                 </li>
               }
             </ul>
@@ -107,28 +122,28 @@ const PAGE = 48;
 
           <p class="links">
             @if (c.tmdbId) {
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="'https://www.themoviedb.org/person/' + c.tmdbId" target="_blank" rel="noopener noreferrer">TMDB</a>
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="'https://www.themoviedb.org/person/' + c.tmdbId" target="_blank" rel="noopener noreferrer">TMDB</a>
             }
             @if (c.imdbId) {
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="'https://www.imdb.com/name/' + c.imdbId + '/'" target="_blank" rel="noopener noreferrer">IMDb</a>
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="'https://www.imdb.com/name/' + c.imdbId + '/'" target="_blank" rel="noopener noreferrer">IMDb</a>
             }
             @if (c.wikidataId) {
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="'https://www.wikidata.org/wiki/' + c.wikidataId" target="_blank" rel="noopener noreferrer">Wikidata</a>
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="'https://www.wikidata.org/wiki/' + c.wikidataId" target="_blank" rel="noopener noreferrer">Wikidata</a>
             }
             @if (c.wikipediaUrl) {
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="c.wikipediaUrl" target="_blank" rel="noopener noreferrer">Wikipédia</a>
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="c.wikipediaUrl" target="_blank" rel="noopener noreferrer">Wikipédia</a>
             }
           </p>
 
           @if (canEdit()) {
             <div class="manage">
-              <button uiButton variant="outline" size="sm" icon="lucide:pencil" (click)="editing.set(true)">{{ 'Modifier' | t }}</button>
+              <button uiButton variant="outline" size="sm" icon="fa:pencil" (click)="editing.set(true)">{{ 'Modifier' | t }}</button>
               @if (c.tmdbId || c.wikidataId) {
-                <button uiButton variant="outline" size="sm" icon="lucide:refresh-cw" [loading]="busy() === 'refresh'" [disabled]="busy() !== null" (click)="refresh(false)">
+                <button uiButton variant="outline" size="sm" icon="fa:rotate" [loading]="busy() === 'refresh'" [disabled]="busy() !== null" (click)="refresh(false)">
                   {{ 'Actualiser depuis les sources' | t }}
                 </button>
               }
-              <button uiButton variant="ghost" size="sm" icon="lucide:trash-2" [disabled]="busy() !== null" (click)="confirmDelete.set(true)">{{ 'Supprimer' | t }}</button>
+              <button uiButton variant="ghost" size="sm" icon="fa:trash-can" [disabled]="busy() !== null" (click)="confirmDelete.set(true)">{{ 'Supprimer' | t }}</button>
             </div>
             @if ((c.tmdbId || c.wikidataId) && c.lockedFields.length > 0) {
               <p class="locked">
@@ -156,7 +171,7 @@ const PAGE = 48;
       </article>
 
       <ui-tabs class="tabs" [ariaLabel]="'Contenu de la fiche' | t" [(selectedIndex)]="tab">
-        <ui-tab [label]="'Biographie' | t" icon="lucide:user">
+        <ui-tab [label]="'Biographie' | t" icon="fa:user">
           <ng-template uiTabContent>
             @if (c.biography) {
               <p class="bio">{{ c.biography }}</p>
@@ -253,6 +268,8 @@ export class SheetPage {
 
   protected readonly genders = GENDERS;
   protected readonly status = rxResource({ stream: () => this.api.status() });
+  /** Fiche tout juste créée depuis TMDB : les fiches Médias de la filmographie sont créées en tâche de fond. */
+  protected readonly mediaQueued = signal((inject(Location).getState() as { mediaQueued?: unknown } | null)?.mediaQueued === true);
   protected readonly sheet = rxResource({
     params: () => (/^[0-9a-f-]{36}$/.test(this.id()) ? this.id() : null),
     stream: ({ params }) => this.api.get(params ?? 'invalid'),
@@ -272,9 +289,12 @@ export class SheetPage {
   protected readonly tab = signal(0);
   protected readonly limit = signal(PAGE);
   protected readonly kinds: readonly { value: 'movie' | 'tv'; label: string; icon: string }[] = [
-    { value: 'movie', label: i18nKey('Films'), icon: 'lucide:film' },
+    { value: 'movie', label: i18nKey('Films'), icon: 'fa:film' },
     { value: 'tv', label: i18nKey('Séries TV'), icon: 'celeb:tv' },
   ];
+  /** Le plugin Téléchargements est installé et le membre peut télécharger : lien « Parcourir un compte ». */
+  protected readonly canBrowse = computed(() => !!this.status.value()?.gallery.downloader);
+
   /** Le membre peut créer les fiches Médias manquantes en ouvrant une carte. */
   protected readonly canCreateMedia = computed(() => !!this.status.value()?.media && !!this.status.value()?.mediaEdit);
 
@@ -315,6 +335,11 @@ export class SheetPage {
 
   protected platform(code: string): string {
     return PLATFORMS[code] ?? code;
+  }
+
+  /** Réseaux que « Parcourir un compte » du plugin Téléchargements sait lister. */
+  protected browsable(platform: string): boolean {
+    return BROWSABLE.has(platform);
   }
 
   protected sourceStatus(status: string): string {

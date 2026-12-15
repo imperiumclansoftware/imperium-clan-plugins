@@ -28,12 +28,12 @@ const KIND_BY_TAB: readonly MediaKind[] = ['movie', 'tv'];
   template: `
     <header class="head">
       <h1>{{ 'Médias' | t }}</h1>
-      <ui-text-field class="search" [label]="'Rechercher une fiche' | t" type="search" prefixIcon="lucide:search" clearable
+      <ui-text-field class="search" [label]="'Rechercher une fiche' | t" type="search" prefixIcon="fa:magnifying-glass" clearable
                      [ngModel]="query()" (ngModelChange)="search($event)" />
       @if (status.value()?.canEdit) {
         <div class="actions">
-          <button uiButton icon="lucide:download" [disabled]="!status.value()?.tmdbConfigured" (click)="openImport()">{{ 'Ajouter depuis TMDB' | t }}</button>
-          <button uiButton variant="outline" icon="lucide:plus" (click)="creating.set(true)">{{ 'Fiche manuelle' | t }}</button>
+          <button uiButton icon="fa:download" [disabled]="!status.value()?.tmdbConfigured" (click)="openImport()">{{ 'Ajouter depuis TMDB' | t }}</button>
+          <button uiButton variant="outline" icon="fa:plus" (click)="creating.set(true)">{{ 'Fiche manuelle' | t }}</button>
         </div>
       }
     </header>
@@ -50,7 +50,7 @@ const KIND_BY_TAB: readonly MediaKind[] = ['movie', 'tv'];
     }
 
     <ui-tabs [ariaLabel]="'Médias' | t" [selectedIndex]="tab()" (selectedIndexChange)="selectTab($event)">
-      <ui-tab [label]="tabLabel('movie')" icon="lucide:film">
+      <ui-tab [label]="tabLabel('movie')" icon="fa:film">
         <ng-container *ngTemplateOutlet="list" />
       </ui-tab>
       <ui-tab [label]="tabLabel('tv')" icon="media:tv">
@@ -94,7 +94,7 @@ const KIND_BY_TAB: readonly MediaKind[] = ['movie', 'tv'];
       @if (importing()) {
         <div class="import-head">
           <ui-select name="importKind" [label]="'Type' | t" [options]="kindOptions" [ngModel]="importKind()" (ngModelChange)="importKind.set($event); searchTmdb()" />
-          <ui-text-field class="search" name="importQuery" type="search" [label]="'Titre' | t" prefixIcon="lucide:search" clearable
+          <ui-text-field class="search" name="importQuery" type="search" [label]="'Titre' | t" prefixIcon="fa:magnifying-glass" clearable
                          [ngModel]="importQuery()" (ngModelChange)="importQuery.set($event ?? ''); tmdbQueries.next($event ?? '')" />
         </div>
         @if (searchingTmdb()) {
@@ -117,7 +117,7 @@ const KIND_BY_TAB: readonly MediaKind[] = ['movie', 'tv'];
               @if (existing()[importKind() + ':' + r.id]; as known) {
                 <a uiButton size="sm" variant="ghost" [routerLink]="[known.id]" (click)="importing.set(false)">{{ 'Ouvrir la fiche' | t }}</a>
               } @else {
-                <button uiButton size="sm" icon="lucide:download" [loading]="importingId() === r.id" [disabled]="importingId() !== null" (click)="import(r)">{{ 'Importer' | t }}</button>
+                <button uiButton size="sm" icon="fa:download" [loading]="importingId() === r.id" [disabled]="importingId() !== null" (click)="import(r)">{{ 'Importer' | t }}</button>
               }
             </li>
           }

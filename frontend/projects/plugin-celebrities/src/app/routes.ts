@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
-import { lucideIcons, provideUiIcons } from 'ic-angular-uikit';
+import { fontAwesomeSvg, provideUiIcons } from 'ic-angular-uikit';
 import { provideI18nDomain } from 'icc-sdk';
-import { Clock, Images, Lock, LockOpen, TriangleAlert, Tv } from 'lucide';
+import { faArrowLeft, faClock, faImages, faLock, faLockOpen, faTriangleExclamation, faTv } from '@fortawesome/free-solid-svg-icons';
 import { DOMAIN } from './api';
 
 /** Routes exposées à Imperium Clan Central (relatives à /p/imperium.celebrities). Textes traduits dans le domaine du plugin. */
@@ -10,8 +10,8 @@ export const routes: Routes = [
     path: '',
     providers: [
       provideI18nDomain(DOMAIN),
-      // Icônes propres au plugin, jeu « celeb » : un jeu « lucide » local masquerait celui de l'hôte.
-      provideUiIcons([lucideIcons({ Clock, Images, Lock, LockOpen, TriangleAlert, Tv }, 'celeb')]),
+      // Icônes propres au plugin, jeu « celeb » : un jeu « fa » local masquerait celui de l'hôte.
+      provideUiIcons([fontAwesomeSvg([faArrowLeft, faClock, faImages, faLock, faLockOpen, faTriangleExclamation, faTv], 'celeb')]),
     ],
     children: [
       { path: '', title: 'Célébrités', loadComponent: () => import('./people-page').then((m) => m.PeoplePage) },

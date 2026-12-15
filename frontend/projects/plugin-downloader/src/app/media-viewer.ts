@@ -54,14 +54,14 @@ const SWIPE = 50;
           @if (f.size !== null) { {{ size(f.size) }} }
         </span>
         @if (f.link) {
-          <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="f.link" target="_blank" rel="noopener noreferrer nofollow"
+          <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="f.link" target="_blank" rel="noopener noreferrer nofollow"
              [attr.aria-label]="'Voir la publication' | t"></a>
         }
         @if (f.download) {
-          <a uiButton variant="ghost" size="sm" icon="lucide:download" [href]="f.download" [attr.download]="f.name"
+          <a uiButton variant="ghost" size="sm" icon="fa:download" [href]="f.download" [attr.download]="f.name"
              [attr.aria-label]="'Télécharger {name}' | t: { name: f.name }"></a>
         }
-        <button uiButton variant="ghost" size="sm" icon="lucide:x" autofocus (click)="close()"
+        <button uiButton variant="ghost" size="sm" icon="fa:xmark" autofocus (click)="close()"
                 [attr.aria-label]="'Fermer la visionneuse' | t"></button>
       </header>
 

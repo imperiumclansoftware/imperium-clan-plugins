@@ -13,10 +13,12 @@ use Plugin\Imperium\Celebrities\Dto\ImportInput;
 use Plugin\Imperium\Celebrities\Entity\Celebrity;
 use Plugin\Imperium\Celebrities\Entity\CelebrityCredit;
 use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
+use Plugin\Imperium\Celebrities\Message\CreateCelebrityMedia;
 use Plugin\Imperium\Celebrities\Service\CelebrityFolders;
 use Plugin\Imperium\Celebrities\Service\CelebrityImporter;
 use Plugin\Imperium\Celebrities\Service\CelebrityLayout;
 use Plugin\Imperium\Celebrities\Service\Clean;
+use Plugin\Imperium\Celebrities\Service\Duplicates;
 use Plugin\Imperium\Celebrities\Service\Gallery;
 use Plugin\Imperium\Media\Api\MediaCatalog;
 use Plugin\Imperium\Tmdb\Service\Tmdb;
@@ -29,6 +31,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -58,6 +61,7 @@ final class SheetController extends AbstractController
         private readonly CelebrityFolders $folders,
         private readonly CelebrityLayout $layout,
         #[Autowire(service: 'limiter.imperium_celebrities_user')] private readonly RateLimiterFactoryInterface $limiter,
+        private readonly MessageBusInterface $bus,
         private readonly ?MediaCatalog $media = null,
     ) {
     }
@@ -86,6 +90,7 @@ final class SheetController extends AbstractController
                 'wikimedia' => $this->gallery->available(CelebrityImage::WIKIMEDIA),
                 'immich' => $this->gallery->available(CelebrityImage::IMMICH) && $this->isGranted('imperium.immich.browse'),
                 'downloader' => $this->gallery->available(CelebrityImage::DOWNLOADER) && $this->isGranted('imperium.downloader.download'),
+                'duplicates' => Duplicates::available(),
             ],
             'media' => null !== $this->media && $this->isGranted('imperium.media.view'),
             'mediaEdit' => null !== $this->media && $this->isGranted('imperium.media.edit'),
@@ -308,8 +313,29 @@ final class SheetController extends AbstractController
         } catch (WikipediaException $e) {
             return $this->json(['error' => $this->translator->exception($e, Wikipedia::PLUGIN)], WikipediaException::NOT_FOUND === $e->kind ? Response::HTTP_NOT_FOUND : Response::HTTP_BAD_GATEWAY);
         }
+        $mediaQueued = $this->queueMedia($celebrity, $user);
 
-        return $this->json($this->detail($celebrity), Response::HTTP_CREATED);
+        return $this->json([...$this->detail($celebrity), 'mediaQueued' => $mediaQueued], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Crée en tâche de fond les fiches Médias de la filmographie TMDB d'une célébrité ajoutée, si Médias est actif et
+     * que le membre peut créer des fiches Médias.
+     */
+    private function queueMedia(Celebrity $celebrity, User $user): bool
+    {
+        if (null === $this->media || !$this->isGranted('imperium.media.edit')) {
+            return false;
+        }
+        $count = (int) $this->em->createQueryBuilder()->select('COUNT(c.id)')->from(CelebrityCredit::class, 'c')
+            ->where('c.celebrity = :celebrity')->andWhere('c.tmdbId IS NOT NULL')->andWhere('c.mediaId IS NULL')
+            ->setParameter('celebrity', $celebrity->getId(), 'uuid')->getQuery()->getSingleScalarResult();
+        if (0 === $count) {
+            return false;
+        }
+        $this->bus->dispatch(new CreateCelebrityMedia($celebrity->getId()->toRfc4122(), (string) $user->getId()));
+
+        return true;
     }
 
     /** Fiche saisie à la main (personnalité absente des sources). */
@@ -580,6 +606,7 @@ final class SheetController extends AbstractController
             'imdbId' => $c->getImdbId(),
             'wikipediaUrl' => $c->getWikipediaUrl(),
             'commonsCategory' => $c->getCommonsCategory(),
+            'immichAlbumId' => $c->getImmichAlbumId(),
             'lockedFields' => $c->getLockedFields(),
             'sources' => (object) $sources,
             'imageCount' => $this->gallery->count($c),

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { UiButton, UiIcon, UiTextField, UiWidgetBack, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, lucideIcons, provideUiIcons } from 'ic-angular-uikit';
+import { UiButton, UiIcon, UiTextField, UiWidgetBack, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, fontAwesomeSvg, provideUiIcons } from 'ic-angular-uikit';
 import { I18n, TranslatePipe, i18nKey, provideI18nDomain } from 'icc-sdk';
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Droplets, Moon, Search, Sun, Sunrise, Sunset, Wind } from 'lucide';
+import { faCloud, faCloudBolt, faCloudRain, faCloudShowersHeavy, faDroplet, faMagnifyingGlass, faMoon, faSmog, faSnowflake, faSun, faWind } from '@fortawesome/free-solid-svg-icons';
 import { DOMAIN, NinjasApi, Place, Weather, errorMessage } from './api';
 import { Attribution } from './attribution';
 
@@ -23,17 +23,17 @@ const DEFAULT_PLACE: WeatherConfig = { name: 'Paris', region: 'FR', lat: 48.8566
 const CONDITIONS: Readonly<Record<string, { readonly icon: string; readonly label: string }>> = {
   Clear: { icon: 'sun', label: i18nKey('Ciel dégagé') },
   Clouds: { icon: 'cloud', label: i18nKey('Nuageux') },
-  Rain: { icon: 'cloud-rain', label: i18nKey('Pluie') },
-  Drizzle: { icon: 'cloud-drizzle', label: i18nKey('Bruine') },
-  Thunderstorm: { icon: 'cloud-lightning', label: i18nKey('Orage') },
-  Snow: { icon: 'cloud-snow', label: i18nKey('Neige') },
-  Mist: { icon: 'cloud-fog', label: i18nKey('Brume') },
-  Fog: { icon: 'cloud-fog', label: i18nKey('Brouillard') },
-  Haze: { icon: 'cloud-fog', label: i18nKey('Brume sèche') },
-  Smoke: { icon: 'cloud-fog', label: i18nKey('Fumée') },
+  Rain: { icon: 'cloud-showers-heavy', label: i18nKey('Pluie') },
+  Drizzle: { icon: 'cloud-rain', label: i18nKey('Bruine') },
+  Thunderstorm: { icon: 'cloud-bolt', label: i18nKey('Orage') },
+  Snow: { icon: 'snowflake', label: i18nKey('Neige') },
+  Mist: { icon: 'smog', label: i18nKey('Brume') },
+  Fog: { icon: 'smog', label: i18nKey('Brouillard') },
+  Haze: { icon: 'smog', label: i18nKey('Brume sèche') },
+  Smoke: { icon: 'smog', label: i18nKey('Fumée') },
   Dust: { icon: 'wind', label: i18nKey('Poussière') },
   Sand: { icon: 'wind', label: i18nKey('Sable') },
-  Ash: { icon: 'cloud-fog', label: i18nKey('Cendres') },
+  Ash: { icon: 'smog', label: i18nKey('Cendres') },
   Squall: { icon: 'wind', label: i18nKey('Rafales') },
   Tornado: { icon: 'wind', label: i18nKey('Tornade') },
 };
@@ -55,7 +55,7 @@ interface ForecastDay {
   imports: [Attribution, FormsModule, TranslatePipe, UiButton, UiIcon, UiTextField, UiWidgetBack, UiWidgetFront, UiWidgetSettings],
   providers: [
     provideI18nDomain(DOMAIN),
-    provideUiIcons([lucideIcons({ Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Droplets, Moon, Search, Sun, Sunrise, Sunset, Wind }, 'nj')]),
+    provideUiIcons([fontAwesomeSvg([faCloud, faCloudRain, faSmog, faCloudBolt, faCloudShowersHeavy, faSnowflake, faDroplet, faMoon, faMagnifyingGlass, faSun, faWind], 'nj')]),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -78,10 +78,10 @@ interface ForecastDay {
             <ul class="facts">
               <li>{{ 'Ressenti {temp}' | t: { temp: degrees(w.feels_like) } }}</li>
               <li>{{ 'Min. {min} · max. {max}' | t: { min: degrees(w.min_temp), max: degrees(w.max_temp) } }}</li>
-              <li><ui-icon name="nj:droplets" /> {{ w.humidity }} %</li>
+              <li><ui-icon name="nj:droplet" /> {{ w.humidity }} %</li>
               <li><ui-icon name="nj:wind" /> {{ windKmh(w.wind_speed) }}</li>
               @if (w.sunrise && w.sunset) {
-                <li><ui-icon name="nj:sunrise" /> {{ time(w.sunrise) }} <ui-icon name="nj:sunset" /> {{ time(w.sunset) }}</li>
+                <li><ui-icon name="nj:sun" /> {{ time(w.sunrise) }} <ui-icon name="nj:moon" /> {{ time(w.sunset) }}</li>
               }
             </ul>
           } @else {
@@ -118,7 +118,7 @@ interface ForecastDay {
       <form class="settings" (submit)="$event.preventDefault(); search()">
         <ui-text-field [label]="'Ville' | t" [hint]="'Lieu actuel : {place}' | t: { place: place().name + ', ' + place().region }"
                        [ngModel]="query()" (ngModelChange)="query.set($event)" name="city" />
-        <button uiButton type="submit" variant="secondary" size="sm" icon="nj:search" [loading]="searching()" [disabled]="query().trim().length < 2">{{ 'Chercher' | t }}</button>
+        <button uiButton type="submit" variant="secondary" size="sm" icon="nj:magnifying-glass" [loading]="searching()" [disabled]="query().trim().length < 2">{{ 'Chercher' | t }}</button>
       </form>
       @if (searchError(); as e) {
         <p class="muted">{{ e }}</p>

@@ -8,15 +8,20 @@ use App\Controller\ApiErrors;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Plugin\Imperium\Celebrities\Dto\CaptionInput;
+use Plugin\Imperium\Celebrities\Dto\DuplicatesInput;
 use Plugin\Imperium\Celebrities\Dto\ImageImportInput;
+use Plugin\Imperium\Celebrities\Dto\ImmichAlbumInput;
 use Plugin\Imperium\Celebrities\Dto\PortraitInput;
 use Plugin\Imperium\Celebrities\Entity\Celebrity;
 use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
 use Plugin\Imperium\Celebrities\Service\CelebrityFiles;
 use Plugin\Imperium\Celebrities\Service\Clean;
+use Plugin\Imperium\Celebrities\Service\Duplicates;
 use Plugin\Imperium\Celebrities\Service\Gallery;
 use Plugin\Imperium\Celebrities\Service\GalleryException;
 use Plugin\Imperium\Downloader\Api\MediaLibrary;
+use Plugin\Imperium\Immich\Service\Immich;
+use Plugin\Imperium\Immich\Service\ImmichException;
 use Plugin\Imperium\Tmdb\Service\Tmdb;
 use Plugin\Imperium\Tmdb\Service\TmdbException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -54,8 +59,10 @@ final class GalleryController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly Gallery $gallery,
         private readonly CelebrityFiles $files,
+        private readonly Duplicates $duplicates,
         #[Autowire(service: 'limiter.imperium_celebrities_user')] private readonly RateLimiterFactoryInterface $limiter,
         private readonly ?MediaLibrary $library = null,
+        private readonly ?Immich $immich = null,
     ) {
     }
 
@@ -111,6 +118,107 @@ final class GalleryController extends AbstractController
             'items' => array_map(fn (CelebrityImage $i): array => $this->image($i, $celebrity), $created),
             'skipped' => \count($input->refs) - \count($created),
         ], Response::HTTP_ACCEPTED);
+    }
+
+    /** Rattache un album Immich à la fiche (`albumId` null : le détache). Droits : édition des fiches et Immich. */
+    #[Route('/celebrities/{id}/immich-album', name: 'gallery_immich_album', requirements: ['id' => Requirement::UUID_V7], methods: ['PUT'])]
+    #[IsGranted(SheetController::PERMISSION_EDIT)]
+    #[IsGranted('imperium.immich.browse')]
+    public function immichAlbum(string $id, #[MapRequestPayload] ImmichAlbumInput $input): JsonResponse
+    {
+        $celebrity = $this->celebrity($id);
+        if (null !== $input->albumId) {
+            if (null === $this->immich) {
+                return $this->error('Le plugin Immich n’est pas actif.', Response::HTTP_CONFLICT);
+            }
+            try {
+                $known = array_column($this->immich->albums(), 'id');
+            } catch (ImmichException $e) {
+                return $this->error($e, Response::HTTP_BAD_GATEWAY);
+            }
+            if (!\in_array($input->albumId, $known, true)) {
+                return $this->error('Album Immich introuvable.', Response::HTTP_NOT_FOUND);
+            }
+        }
+        $celebrity->setImmichAlbumId($input->albumId);
+        $this->em->flush();
+
+        return $this->json(['immichAlbumId' => $celebrity->getImmichAlbumId()]);
+    }
+
+    /**
+     * Importe tout l'album Immich rattaché : nouvelles photos ajoutées, photos modifiées dans Immich ou en échec
+     * recopiées (tâches de fond).
+     */
+    #[Route('/celebrities/{id}/immich-album/import', name: 'gallery_immich_album_import', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
+    #[IsGranted(SheetController::PERMISSION_EDIT)]
+    #[IsGranted('imperium.immich.browse')]
+    public function importImmichAlbum(string $id, #[CurrentUser] User $user): JsonResponse
+    {
+        $celebrity = $this->celebrity($id);
+        if (!$this->gallery->available(CelebrityImage::IMMICH)) {
+            return $this->error('Cette source d’images n’est pas disponible.', Response::HTTP_CONFLICT);
+        }
+        if (!$this->limiter->create((string) $user->getId())->consume(20)->isAccepted()) {
+            return $this->error('Trop de requêtes : réessayez dans quelques secondes.', Response::HTTP_TOO_MANY_REQUESTS);
+        }
+        try {
+            $result = $this->gallery->syncImmichAlbum($celebrity, $user);
+        } catch (GalleryException $e) {
+            return $this->error($e->getMessage(), Response::HTTP_CONFLICT);
+        } catch (ImmichException $e) {
+            return $this->error($e, ImmichException::NOT_FOUND === $e->kind ? Response::HTTP_NOT_FOUND : Response::HTTP_BAD_GATEWAY);
+        }
+
+        return $this->json([
+            'items' => array_map(fn (CelebrityImage $i): array => $this->image($i, $celebrity), $result['created']),
+            'created' => \count($result['created']),
+            'updated' => $result['updated'],
+            'unchanged' => $result['unchanged'],
+            'full' => $result['full'],
+        ], Response::HTTP_ACCEPTED);
+    }
+
+    /**
+     * Doublons de la galerie à confirmer : groupes {keep, remove} d'une même photo (empreinte visuelle proche) et copies
+     * refusées car déjà présentes.
+     */
+    #[Route('/celebrities/{id}/duplicates', name: 'gallery_duplicates', requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
+    #[IsGranted(SheetController::PERMISSION_EDIT)]
+    public function duplicates(string $id, #[CurrentUser] User $user): JsonResponse
+    {
+        $celebrity = $this->celebrity($id);
+        if (!Duplicates::available()) {
+            return $this->error('L’analyse des images n’est pas disponible sur ce serveur (extension GD absente).', Response::HTTP_CONFLICT);
+        }
+        if (!$this->limiter->create((string) $user->getId())->consume(10)->isAccepted()) {
+            return $this->error('Trop de requêtes : réessayez dans quelques secondes.', Response::HTTP_TOO_MANY_REQUESTS);
+        }
+        $scan = $this->duplicates->scan($celebrity);
+
+        return $this->json([
+            'groups' => array_map(fn (array $g): array => [
+                'keep' => $this->image($g['keep'], $celebrity),
+                'remove' => array_map(fn (CelebrityImage $i): array => $this->image($i, $celebrity), $g['remove']),
+            ], $scan['groups']),
+            'failed' => array_map(fn (CelebrityImage $i): array => $this->image($i, $celebrity), $scan['failed']),
+        ]);
+    }
+
+    /** Supprime les doublons confirmés `{ids}` (seuls ceux que l'analyse désigne ; l'image conservée reste). */
+    #[Route('/celebrities/{id}/duplicates/remove', name: 'gallery_duplicates_remove', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
+    #[IsGranted(SheetController::PERMISSION_EDIT)]
+    public function removeDuplicates(string $id, #[CurrentUser] User $user, #[MapRequestPayload] DuplicatesInput $input): JsonResponse
+    {
+        $celebrity = $this->celebrity($id);
+        if (!Duplicates::available()) {
+            return $this->error('L’analyse des images n’est pas disponible sur ce serveur (extension GD absente).', Response::HTTP_CONFLICT);
+        }
+        if (!$this->limiter->create((string) $user->getId())->consume(10)->isAccepted()) {
+            return $this->error('Trop de requêtes : réessayez dans quelques secondes.', Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        return $this->json($this->duplicates->remove($celebrity, $input->ids));
     }
 
     /** Envoi d'une image (champ « file », JPEG / PNG / WebP, 25 Mo au plus ; champ « caption » facultatif). */

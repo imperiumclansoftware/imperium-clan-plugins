@@ -80,7 +80,7 @@ const WINDOW_LABELS: Record<TrendingConfig['window'], string> = {
 
     <ng-template uiWidgetBack>
       <div class="widget">
-        <ui-text-field [label]="'Rechercher un film ou une série' | t" type="search" prefixIcon="lucide:search" clearable
+        <ui-text-field [label]="'Rechercher un film ou une série' | t" type="search" prefixIcon="fa:magnifying-glass" clearable
                        [ngModel]="query()" (ngModelChange)="query.set($event)" />
         @if (results(); as page) {
           <ul class="results">

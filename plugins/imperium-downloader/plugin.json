@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.downloader",
     "name": "Téléchargeur de médias",
-    "version": "1.5.0",
+    "version": "1.6.1",
     "type": "feature",
     "description": "Téléchargez les vidéos, photos et sons d’une publication Instagram, Facebook, TikTok ou YouTube dans votre bibliothèque : file d’attente en tâche de fond, aperçu, conservation limitée, quotas par membre et cookies de connexion chiffrés pour les contenus réservés aux comptes.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1.4",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\Downloader\\",
         "bundle": "Plugin\\Imperium\\Downloader\\DownloaderPlugin"

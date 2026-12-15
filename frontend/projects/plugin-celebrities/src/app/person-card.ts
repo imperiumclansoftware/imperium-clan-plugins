@@ -26,7 +26,7 @@ import { Celebrity, DEPARTMENTS } from './api';
       @if (p.knownFor.length > 0) {
         <span class="meta known">{{ p.knownFor.join(' · ') }}</span>
       }
-      <button uiButton size="sm" [variant]="p.followed ? 'primary' : 'outline'" icon="lucide:star" [disabled]="busy()"
+      <button uiButton size="sm" [variant]="p.followed ? 'primary' : 'outline'" icon="fa:star" [disabled]="busy()"
               [attr.aria-pressed]="p.followed" (click)="followToggle.emit(p)"
               [attr.aria-label]="(p.followed ? 'Ne plus suivre {name}' : 'Suivre {name}') | t: { name: p.name }">
         {{ (p.followed ? 'Suivie' : 'Suivre') | t }}

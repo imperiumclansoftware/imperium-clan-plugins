@@ -9,3 +9,4 @@
 # Caches
 /.phpunit.cache/
 .php-cs-fixer.cache
+/graphify-out/

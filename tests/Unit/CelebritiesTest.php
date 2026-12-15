@@ -10,6 +10,7 @@ use App\Plugin\Manifest\PluginManifest;
 use App\Plugin\Settings\PluginSettingsReader;
 use App\Plugin\Storage\PluginStorage;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 use Plugin\Imperium\Celebrities\Controller\SheetController;
 use Plugin\Imperium\Celebrities\Dto\CelebrityInput;
@@ -21,7 +22,9 @@ use Plugin\Imperium\Celebrities\Service\CelebrityFiles;
 use Plugin\Imperium\Celebrities\Service\CelebrityFolders;
 use Plugin\Imperium\Celebrities\Service\CelebrityImporter;
 use Plugin\Imperium\Celebrities\Service\Clean;
+use Plugin\Imperium\Celebrities\Service\Duplicates;
 use Plugin\Imperium\Celebrities\Service\Gallery;
+use Plugin\Imperium\Immich\Service\Immich;
 use Plugin\Imperium\Tmdb\Service\Tmdb;
 use Plugin\Imperium\Tmdb\Service\TmdbImages;
 use Plugin\Imperium\Wikipedia\Service\Wikipedia;
@@ -42,7 +45,7 @@ final class CelebritiesTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         spl_autoload_register(static function (string $class): void {
-            foreach (['Plugin\\Imperium\\Tmdb\\' => 'imperium-tmdb', 'Plugin\\Imperium\\Celebrities\\' => 'imperium-celebrities', 'Plugin\\Imperium\\Wikipedia\\' => 'imperium-wikipedia'] as $prefix => $dir) {
+            foreach (['Plugin\\Imperium\\Tmdb\\' => 'imperium-tmdb', 'Plugin\\Imperium\\Celebrities\\' => 'imperium-celebrities', 'Plugin\\Imperium\\Wikipedia\\' => 'imperium-wikipedia', 'Plugin\\Imperium\\Immich\\' => 'imperium-immich'] as $prefix => $dir) {
                 if (str_starts_with($class, $prefix)) {
                     require_once \dirname(__DIR__, 2).'/plugins/'.$dir.'/backend/src/'.str_replace('\\', '/', substr($class, \strlen($prefix))).'.php';
                 }
@@ -146,6 +149,134 @@ final class CelebritiesTest extends TestCase
         $gallery->process($image, 4);
         self::assertSame(CelebrityImage::FAILED, $image->getStatus(), 'au-delà de 4 tentatives : échec');
         self::assertCount(1, $bus->sent);
+    }
+
+    public function testWholeImmichAlbumIsImportedAndUpdatedPhotosAreCopiedAgain(): void
+    {
+        $id = static fn (int $n): string => sprintf('00000000-0000-4000-8000-%012d', $n);
+        $asset = static fn (int $n, string $checksum): array => ['id' => $id($n), 'type' => 'IMAGE', 'originalFileName' => 'IMG_'.$n.'.jpg', 'checksum' => $checksum, 'fileModifiedAt' => '2024-05-02T08:00:00Z'];
+        $revision = static fn (string $checksum): string => hash('xxh128', $checksum.'|2024-05-02T08:00:00Z|');
+        $immich = new Immich(
+            new MockHttpClient(static fn (): MockResponse => new MockResponse((string) json_encode(['assets' => ['items' => [
+                $asset(1, 'modifiee'), $asset(2, 'identique'), $asset(3, 'nouvelle'), $asset(4, 'en-echec'), $asset(5, 'ancienne'),
+            ], 'nextPage' => null]]), ['http_code' => 200])),
+            new class implements PluginSettingsReader {
+                public function get(string $pluginId, string $code): ?string
+                {
+                    return ['url' => 'https://photos.example.org', 'apiKey' => 'cle'][$code] ?? null;
+                }
+            },
+            new NullLogger(),
+        );
+        $celebrity = new Celebrity('Emily Ratajkowski', null);
+        $celebrity->setImmichAlbumId($id(99));
+        $image = static function (int $n, ?string $stored, bool $failed = false) use ($celebrity, $id): CelebrityImage {
+            $image = new CelebrityImage($celebrity, CelebrityImage::IMMICH, $id($n), null);
+            $failed ? $image->fail('indisponible') : $image->ready('f'.$n.'.jpg', null, 'image/jpeg', 10, 10, 100, str_repeat('a', 64));
+            $image->setSourceRevision($stored);
+
+            return $image;
+        };
+        $known = [$image(1, $revision('avant')), $image(2, $revision('identique')), $image(4, null, true), $image(5, null)];
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('findBy')->willReturnCallback(static fn (array $criteria): array => array_values(array_filter(
+            $known, static fn (CelebrityImage $i): bool => \in_array($i->getSourceRef(), (array) $criteria['sourceRef'], true),
+        )));
+        $repository->method('count')->willReturn(\count($known));
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+        $bus = new class implements MessageBusInterface {
+            /** @var list<Envelope> */
+            public array $sent = [];
+
+            public function dispatch(object $message, array $stamps = []): Envelope
+            {
+                return $this->sent[] = new Envelope($message, $stamps);
+            }
+        };
+        $dir = sys_get_temp_dir();
+        $gallery = new Gallery($em, $bus, $files = new CelebrityFiles(new PluginStorage($dir, $dir)), new CelebrityFolders($em, $files), new TmdbImages(new MockHttpClient(), new NullLogger(), $dir), new NullLogger(), null, $immich);
+
+        $result = $gallery->syncImmichAlbum($celebrity, null);
+
+        self::assertCount(1, $result['created'], 'photo absente de la galerie : ajoutée');
+        self::assertSame($id(3), $result['created'][0]->getSourceRef());
+        self::assertSame(2, $result['updated'], 'révision changée dans Immich et copie en échec : recopiées');
+        self::assertSame(2, $result['unchanged']);
+        self::assertSame(0, $result['full']);
+        self::assertSame(CelebrityImage::PENDING, $known[0]->getStatus());
+        self::assertSame(CelebrityImage::READY, $known[1]->getStatus());
+        self::assertSame($revision('ancienne'), $known[3]->getSourceRevision(), 'importée avant le suivi des révisions : référence posée sans recopie');
+        self::assertSame(CelebrityImage::READY, $known[3]->getStatus());
+        self::assertCount(3, $bus->sent);
+    }
+
+    public function testSamePhotoInAnotherSizeHasANearFingerprint(): void
+    {
+        $png = static function (int $width, int $height, bool $mirror): string {
+            $image = imagecreatetruecolor(max(1, $width), max(1, $height));
+            for ($x = 0; $x < $width; ++$x) {
+                $level = max(0, min(255, (int) (255 * ($mirror ? $width - 1 - $x : $x) / ($width - 1))));
+                $color = imagecolorallocate($image, $level, max(0, min(255, (int) (127 + 120 * sin($x / $width * 6)))), 255 - $level);
+                imageline($image, $x, 0, $x, $height - 1, (int) $color);
+            }
+            imagefilledellipse($image, (int) ($width * 0.3), (int) ($height * 0.6), (int) ($width / 3), (int) ($height / 3), (int) imagecolorallocate($image, 250, 250, 250));
+            ob_start();
+            imagepng($image);
+
+            return (string) ob_get_clean();
+        };
+        $big = Duplicates::fingerprint($png(800, 600, false));
+        $small = Duplicates::fingerprint($png(200, 150, false));
+        $other = Duplicates::fingerprint($png(800, 600, true));
+
+        self::assertNotNull($big);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $big);
+        self::assertLessThanOrEqual(Duplicates::MAX_DISTANCE, Duplicates::distance($big, (string) $small), 'même photo, autre taille');
+        self::assertGreaterThan(Duplicates::MAX_DISTANCE, Duplicates::distance($big, (string) $other), 'autre photo');
+        self::assertNull(Duplicates::fingerprint('pas une image'));
+    }
+
+    public function testDuplicatesKeepThePortraitThenTheLargestImage(): void
+    {
+        $celebrity = new Celebrity('Cate Blanchett', null);
+        $image = static function (string $fingerprint, int $width, ?string $caption = null) use ($celebrity): CelebrityImage {
+            $image = new CelebrityImage($celebrity, CelebrityImage::TMDB, '/'.bin2hex(random_bytes(4)).'.jpg', null);
+            $image->ready('f.jpg', null, 'image/jpeg', $width, $width, 100, str_repeat('a', 64));
+            $image->setFingerprint($fingerprint);
+            $image->setCaption($caption);
+
+            return $image;
+        };
+        $small = $image('f0f0f0f0f0f0f0f0', 300, 'Festival de Cannes');
+        $large = $image('f0f0f0f0f0f0f0f1', 1200);
+        $alone = $image('0f0f0f0f0f0f0f0f', 800);
+        $portrait = $image('aaaaaaaaaaaaaaaa', 200);
+        $copy = $image('aaaaaaaaaaaaaaab', 2000);
+        $celebrity->setPortrait($portrait->getId());
+        $refused = new CelebrityImage($celebrity, CelebrityImage::IMMICH, '00000000-0000-4000-8000-000000000001', null);
+        $refused->fail('Cette image est déjà dans la galerie.');
+        $images = [$small, $large, $alone, $portrait, $copy, $refused];
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('findBy')->willReturn($images);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+        $dir = sys_get_temp_dir();
+        $files = new CelebrityFiles(new PluginStorage($dir, $dir));
+        $gallery = new Gallery($em, $this->createStub(MessageBusInterface::class), $files, new CelebrityFolders($em, $files), new TmdbImages(new MockHttpClient(), new NullLogger(), $dir), new NullLogger());
+
+        $scan = (new Duplicates($em, $files, $gallery))->scan($celebrity);
+
+        self::assertCount(2, $scan['groups']);
+        self::assertSame($large, $scan['groups'][0]['keep'], 'la plus grande');
+        self::assertSame([$small], $scan['groups'][0]['remove']);
+        self::assertSame($portrait, $scan['groups'][1]['keep'], 'le portrait, même plus petit');
+        self::assertSame([$copy], $scan['groups'][1]['remove']);
+        self::assertSame([$refused], $scan['failed']);
+
+        $result = (new Duplicates($em, $files, $gallery))->remove($celebrity, [$small->getId()->toRfc4122(), $large->getId()->toRfc4122(), $alone->getId()->toRfc4122()]);
+        self::assertSame(['removed' => 1, 'skipped' => 2], $result, 'seuls les doublons désignés par l’analyse');
+        self::assertSame('Festival de Cannes', $large->getCaption(), 'légende reprise par l’image conservée');
     }
 
     public function testSocialNetworksAreDeduplicatedAndChecked(): void

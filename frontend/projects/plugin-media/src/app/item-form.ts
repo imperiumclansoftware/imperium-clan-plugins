@@ -68,7 +68,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
       }
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="closed.emit()">{{ 'Annuler' | t }}</button>
-        <button uiButton icon="lucide:save" [loading]="saving()" [disabled]="saving() || !values.title.trim()" (click)="save()">{{ 'Enregistrer' | t }}</button>
+        <button uiButton icon="fa:floppy-disk" [loading]="saving()" [disabled]="saving() || !values.title.trim()" (click)="save()">{{ 'Enregistrer' | t }}</button>
       </footer>
     </ui-dialog>
   `,

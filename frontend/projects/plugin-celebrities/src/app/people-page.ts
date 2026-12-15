@@ -42,11 +42,11 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
     }
 
     <ui-tabs [ariaLabel]="'Célébrités' | t" [(selectedIndex)]="tab">
-      <ui-tab [label]="sheetsLabel()" icon="lucide:users">
+      <ui-tab [label]="sheetsLabel()" icon="fa:users">
         <celeb-sheets-tab [canEdit]="sheetStatus.value()?.canEdit ?? false" (create)="creating.set(true)" (total)="sheetTotal.set($event)" />
       </ui-tab>
-      <ui-tab [label]="'Découvrir' | t" icon="lucide:search">
-        <ui-text-field class="search" [label]="'Rechercher une personnalité sur TMDB' | t" type="search" prefixIcon="lucide:search" clearable
+      <ui-tab [label]="'Découvrir' | t" icon="fa:magnifying-glass">
+        <ui-text-field class="search" [label]="'Rechercher une personnalité sur TMDB' | t" type="search" prefixIcon="fa:magnifying-glass" clearable
                        [ngModel]="query()" (ngModelChange)="search($event)" />
         @if (searching()) {
           <section [attr.aria-label]="'Résultats de la recherche' | t">
@@ -69,7 +69,7 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
           }
         }
       </ui-tab>
-      <ui-tab [label]="followsLabel()" icon="lucide:heart">
+      <ui-tab [label]="followsLabel()" icon="fa:heart">
         @if (follows.value(); as list) {
           @if (list.length === 0) {
             <p class="muted">{{ 'Vous ne suivez encore personne : utilisez le bouton « Suivre » d’une personnalité.' | t }}</p>

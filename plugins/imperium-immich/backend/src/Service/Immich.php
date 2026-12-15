@@ -100,7 +100,7 @@ final readonly class Immich
     /**
      * Photos d'un album (`album`) ou d'une personne (`person`), les plus récentes d'abord.
      *
-     * @return array{items: list<array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int}>, next: ?string}
+     * @return array{items: list<array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int, revision: ?string}>, next: ?string}
      */
     public function assets(string $filter, string $id, ?string $next = null, int $size = 60): array
     {
@@ -145,7 +145,7 @@ final readonly class Immich
         return ['items' => $items, 'next' => $next];
     }
 
-    /** @return array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int} */
+    /** @return array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int, revision: ?string} */
     public function asset(string $id): array
     {
         if (!self::isId($id)) {
@@ -174,7 +174,7 @@ final readonly class Immich
      * Image d'une photo à copier dans un autre plugin : l'original s'il est en JPEG / PNG / WebP, sinon la version
      * convertie par Immich (HEIC, RAW… → JPEG pleine taille, ou aperçu sur les anciennes versions).
      *
-     * @return array{content: string, mime: string, asset: array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int}}
+     * @return array{content: string, mime: string, asset: array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int, revision: ?string}}
      */
     public function download(string $id, int $maxBytes = 25 * 1024 * 1024): array
     {
@@ -233,9 +233,24 @@ final readonly class Immich
     }
 
     /**
+     * Révision du fichier (empreinte non sécuritaire) : change si l'original est remplacé (checksum Immich), modifié
+     * (fileModifiedAt) ou pivoté (orientation EXIF). Null si Immich ne fournit rien de tout cela.
+     *
+     * @param array<mixed> $asset
+     * @param array<mixed> $exif
+     */
+    private static function revision(array $asset, array $exif): ?string
+    {
+        $parts = [$asset['checksum'] ?? null, $asset['fileModifiedAt'] ?? null, $exif['orientation'] ?? null];
+        $parts = array_map(static fn (mixed $v): string => \is_string($v) || \is_int($v) ? (string) $v : '', $parts);
+
+        return '' === implode('', $parts) ? null : hash('xxh128', implode('|', $parts));
+    }
+
+    /**
      * @param array<mixed> $asset
      *
-     * @return array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int}|null
+     * @return array{id: string, fileName: string, mime: ?string, width: ?int, height: ?int, takenAt: ?string, size: ?int, revision: ?string}|null
      */
     private static function normalize(array $asset): ?array
     {
@@ -257,6 +272,7 @@ final readonly class Immich
             'height' => \is_int($height) ? $height : null,
             'takenAt' => \is_string($taken) ? $taken : null,
             'size' => \is_int($exif['fileSizeInByte'] ?? null) ? $exif['fileSizeInByte'] : null,
+            'revision' => self::revision($asset, $exif),
         ];
     }
 

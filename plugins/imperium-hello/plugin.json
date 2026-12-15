@@ -2,10 +2,10 @@
     "schema": 1,
     "id": "imperium.hello",
     "name": "Salutations",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Plugin d'exemple : les membres saluent le clan. Montre une entité, une migration, une API et une page Angular.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\Hello\\",
         "bundle": "Plugin\\Imperium\\Hello\\HelloPlugin"
@@ -17,7 +17,7 @@
             {
                 "label": "Salutations",
                 "path": "",
-                "icon": "message-circle",
+                "icon": "comment",
                 "permission": "greetings.view"
             }
         ]

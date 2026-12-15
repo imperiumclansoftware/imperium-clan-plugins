@@ -21,7 +21,7 @@ const CELEBRITIES = 'imperium.celebrities';
   imports: [AssetPipe, IccDatePipe, RouterLink, TranslatePipe, UiAlert, UiBadge, UiButton, UiDialog, UiDialogFooter, UiLoader, UiTab, UiTabContent, UiTabs, ItemForm, MediaFilesTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="..">← {{ 'Tous les médias' | t }}</a></p>
+    <p><a uiButton variant="ghost" size="sm" icon="media:arrow-left" routerLink="..">{{ 'Tous les médias' | t }}</a></p>
 
     @if (item.error(); as e) {
       <ui-alert tone="danger">{{ message(e) }}</ui-alert>
@@ -47,12 +47,12 @@ const CELEBRITIES = 'imperium.celebrities';
             <p class="tagline">{{ m.tagline }}</p>
           }
           <div class="badges">
-            <ui-badge tone="primary" pill [icon]="m.kind === 'tv' ? 'media:tv' : 'lucide:film'">{{ kinds[m.kind] | t }}</ui-badge>
+            <ui-badge tone="primary" pill [icon]="m.kind === 'tv' ? 'media:tv' : 'fa:film'">{{ kinds[m.kind] | t }}</ui-badge>
             @for (g of m.genres; track g) {
               <ui-badge tone="neutral" pill>{{ g }}</ui-badge>
             }
             @if (m.vote !== null) {
-              <ui-badge tone="neutral" pill icon="lucide:star">{{ m.vote.toFixed(1) }}/10</ui-badge>
+              <ui-badge tone="neutral" pill icon="fa:star">{{ m.vote.toFixed(1) }}/10</ui-badge>
             }
           </div>
 
@@ -97,22 +97,22 @@ const CELEBRITIES = 'imperium.celebrities';
 
           <p class="links">
             @if (m.tmdbId) {
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="'https://www.themoviedb.org/' + m.kind + '/' + m.tmdbId" target="_blank" rel="noopener noreferrer">TMDB</a>
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="'https://www.themoviedb.org/' + m.kind + '/' + m.tmdbId" target="_blank" rel="noopener noreferrer">TMDB</a>
             }
             @if (m.imdbId) {
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="'https://www.imdb.com/title/' + m.imdbId + '/'" target="_blank" rel="noopener noreferrer">IMDb</a>
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="'https://www.imdb.com/title/' + m.imdbId + '/'" target="_blank" rel="noopener noreferrer">IMDb</a>
             }
           </p>
 
           @if (status.value()?.canEdit) {
             <div class="manage">
-              <button uiButton variant="outline" size="sm" icon="lucide:pencil" (click)="editing.set(true)">{{ 'Modifier' | t }}</button>
+              <button uiButton variant="outline" size="sm" icon="fa:pencil" (click)="editing.set(true)">{{ 'Modifier' | t }}</button>
               @if (m.tmdbId) {
-                <button uiButton variant="outline" size="sm" icon="lucide:refresh-cw" [loading]="busy() === 'refresh'" [disabled]="busy() !== null" (click)="refresh(false)">
+                <button uiButton variant="outline" size="sm" icon="fa:rotate" [loading]="busy() === 'refresh'" [disabled]="busy() !== null" (click)="refresh(false)">
                   {{ 'Actualiser depuis TMDB' | t }}
                 </button>
               }
-              <button uiButton variant="ghost" size="sm" icon="lucide:trash-2" [disabled]="busy() !== null" (click)="confirmDelete.set(true)">{{ 'Supprimer' | t }}</button>
+              <button uiButton variant="ghost" size="sm" icon="fa:trash-can" [disabled]="busy() !== null" (click)="confirmDelete.set(true)">{{ 'Supprimer' | t }}</button>
             </div>
             @if (m.tmdbId && m.lockedFields.length > 0) {
               <p class="locked">
@@ -149,7 +149,7 @@ const CELEBRITIES = 'imperium.celebrities';
           </ng-template>
         </ui-tab>
 
-        <ui-tab [label]="('Distribution ({count})' | t: { count: m.cast.length })" icon="lucide:users">
+        <ui-tab [label]="('Distribution ({count})' | t: { count: m.cast.length })" icon="fa:users">
           <ng-template uiTabContent>
             @if (m.cast.length > 0) {
               <ul class="cast">
@@ -167,7 +167,7 @@ const CELEBRITIES = 'imperium.celebrities';
                     @if (c.character) { <span class="meta">{{ c.character }}</span> }
                     @if (c.episodes) { <span class="meta">{{ '{count} épisodes' | t: { count: c.episodes } }}</span> }
                     @if (c.tmdbId && celebrities()[c.tmdbId]) {
-                      <ui-badge tone="primary" pill icon="lucide:star">{{ 'Fiche' | t }}</ui-badge>
+                      <ui-badge tone="primary" pill icon="fa:star">{{ 'Fiche' | t }}</ui-badge>
                     }
                   </li>
                 }

@@ -7,7 +7,7 @@ import {
 } from 'ic-angular-uikit';
 import { I18n, TranslatePipe } from 'icc-sdk';
 import { Observable } from 'rxjs';
-import { AccountBrowser } from './account-browser';
+import { AccountBrowser, BrowseQuery } from './account-browser';
 import { CardAction, DownloadCard } from './download-card';
 import { MediaFile } from './api';
 import { AccountFilter, DOMAIN, DownloadPage, DownloaderApi, DownloaderStatus, MediaDownload, Mode, PERMISSIONS, PLATFORM_IDS, PLATFORM_LABELS, PlatformId } from './api';
@@ -44,13 +44,13 @@ const POLL_MS = 3000;
 
     @if (status(); as s) {
       <ui-tabs [ariaLabel]="'Vues' | t" [selectedIndex]="view() === 'library' ? 0 : 1" (selectedIndexChange)="view.set($event === 0 ? 'library' : 'browse')">
-        <ui-tab [label]="'Bibliothèque' | t" icon="lucide:download" />
-        <ui-tab [label]="'Parcourir un compte' | t" icon="lucide:users" />
+        <ui-tab [label]="'Bibliothèque' | t" icon="fa:download" />
+        <ui-tab [label]="'Parcourir un compte' | t" icon="fa:users" />
       </ui-tabs>
     }
 
     @if (view() === 'browse' && status(); as s) {
-      <dl-account-browser [status]="s" (queuedDownload)="onQueued($event)" />
+      <dl-account-browser [status]="s" [initial]="browseQuery" (queuedDownload)="onQueued($event)" />
     } @else {
     @if (status(); as s) {
       @if (!s.ready) {
@@ -64,7 +64,7 @@ const POLL_MS = 3000;
 
       <ui-card appearance="outlined" class="add">
         <form class="form" (ngSubmit)="submit()">
-          <ui-text-field class="url" name="url" type="url" prefixIcon="lucide:link" clearable required
+          <ui-text-field class="url" name="url" type="url" prefixIcon="fa:link" clearable required
                          [label]="'Lien de la publication' | t" [placeholder]="'https://www.instagram.com/p/…'"
                          [hint]="platformsHint()" [(ngModel)]="url" [disabled]="submitting()" />
           <ui-radio-group name="mode" orientation="horizontal" [label]="'À conserver' | t" [(value)]="mode">
@@ -72,7 +72,7 @@ const POLL_MS = 3000;
             <ui-radio value="audio" [disabled]="!s.audio" [description]="'Piste audio convertie en MP3.' | t">{{ 'Audio seul' | t }}</ui-radio>
           </ui-radio-group>
           <div class="form__actions">
-            <button uiButton type="submit" icon="lucide:download" [loading]="submitting()" [disabled]="!s.ready || url().trim() === ''">
+            <button uiButton type="submit" icon="fa:download" [loading]="submitting()" [disabled]="!s.ready || url().trim() === ''">
               {{ 'Télécharger' | t }}
             </button>
             <button uiButton type="button" variant="ghost" (click)="paste()">{{ 'Coller' | t }}</button>
@@ -111,8 +111,8 @@ const POLL_MS = 3000;
 
     @if (manager()) {
       <ui-tabs [ariaLabel]="'Téléchargements' | t" [selectedIndex]="scope() === 'mine' ? 0 : 1" (selectedIndexChange)="switchScope($event === 0 ? 'mine' : 'all')">
-        <ui-tab [label]="'Mes téléchargements' | t" icon="lucide:user" />
-        <ui-tab [label]="'Tous les membres' | t" icon="lucide:users" />
+        <ui-tab [label]="'Mes téléchargements' | t" icon="fa:user" />
+        <ui-tab [label]="'Tous les membres' | t" icon="fa:users" />
       </ui-tabs>
     } @else {
       <h2 class="section">{{ 'Ma bibliothèque' | t }}</h2>
@@ -163,7 +163,7 @@ const POLL_MS = 3000;
       <p>{{ '« {name} » sera effacé du serveur ; les autres médias de la publication sont conservés.' | t: { name: fileToDelete()?.file?.name ?? '' } }}</p>
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="fileToDelete.set(null)">{{ 'Annuler' | t }}</button>
-        <button uiButton variant="danger" icon="lucide:trash-2" (click)="confirmDeleteFile()">{{ 'Retirer' | t }}</button>
+        <button uiButton variant="danger" icon="fa:trash-can" (click)="confirmDeleteFile()">{{ 'Retirer' | t }}</button>
       </footer>
     </ui-dialog>
 
@@ -171,7 +171,7 @@ const POLL_MS = 3000;
       <p>{{ 'Les fichiers seront effacés du serveur. Cette action est définitive.' | t }}</p>
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="toDelete.set(null)">{{ 'Annuler' | t }}</button>
-        <button uiButton variant="danger" icon="lucide:trash-2" (click)="confirmDelete()">{{ 'Supprimer' | t }}</button>
+        <button uiButton variant="danger" icon="fa:trash-can" (click)="confirmDelete()">{{ 'Supprimer' | t }}</button>
       </footer>
     </ui-dialog>
   `,
@@ -214,6 +214,8 @@ export class DownloadsPage {
   protected readonly manager = signal(false);
   /** Bibliothèque ou parcours d'un compte public. */
   protected readonly view = signal<'library' | 'browse'>('library');
+  /** Compte à parcourir dès l'ouverture (?view=browse&account=…). */
+  protected browseQuery: BrowseQuery | null = null;
   protected readonly scope = signal<Scope>('mine');
   /** Onglet du réseau social affiché ('' : tous). */
   protected readonly platform = signal<PlatformId | ''>('');
@@ -258,14 +260,23 @@ export class DownloadsPage {
 
   constructor() {
     // Lien d'un widget : ?platform=instagram&account=nom ouvre la bibliothèque filtrée sur ce compte.
+    // Avec view=browse (lien d'un autre plugin, ex. fiche de célébrité) : « Parcourir un compte » sur ce compte.
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
-    const platform = query.get('platform');
-    if (platform && (PLATFORM_IDS as readonly string[]).includes(platform)) {
-      this.platform.set(platform as PlatformId);
-    }
-    const account = query.get('account')?.trim();
-    if (account) {
-      this.account.set(account.slice(0, 200));
+    const param = query.get('platform');
+    const platform = param && (PLATFORM_IDS as readonly string[]).includes(param) ? (param as PlatformId) : null;
+    const account = query.get('account')?.trim().slice(0, 500) ?? '';
+    if (query.get('view') === 'browse') {
+      this.view.set('browse');
+      if (account) {
+        this.browseQuery = { account, platform: platform ?? '' };
+      }
+    } else {
+      if (platform) {
+        this.platform.set(platform);
+      }
+      if (account) {
+        this.account.set(account.slice(0, 200));
+      }
     }
     this.loadStatus();
     this.api.session().subscribe((s) => this.manager.set(new Set(s.user?.permissions ?? []).has(PERMISSIONS.manage)));

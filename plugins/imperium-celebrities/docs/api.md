@@ -13,7 +13,7 @@ Routes sous `/api/ext/imperium.celebrities`, réservées aux membres connectés,
 | `GET /celebrities/widget/week` | widget (2.4) : `{from, to, today, items: [fiche résumée + birthday: {date, age, days}]}` — semaine en cours (lundi → dimanche), `days` négatif pour un jour passé, 100 fiches au plus |
 | `GET /celebrities/by-tmdb?ids=287,1245` | `{"287": {id, name, url}}` : fiches des personnes TMDB (200 identifiants au plus) |
 | `GET /celebrities/{id}` | fiche complète : identité, `biography` + `biographySource`, `socials`, identifiants (`tmdbId`, `wikidataId`, `imdbId`), `lockedFields`, `sources` (état par source), `imageCount`… |
-| `POST /celebrities/import` | `{tmdbId}` ou `{wikidataId}` → 201 (créée) ou 200 (existante) |
+| `POST /celebrities/import` | `{tmdbId}` ou `{wikidataId}` → 201 (créée, avec `mediaQueued` : fiches Médias de la filmographie TMDB créées en tâche de fond si Médias est actif et que le membre a `imperium.media.edit`) ou 200 (existante) |
 | `POST /celebrities` | fiche saisie à la main (champs de `PUT`) → 201 |
 | `PUT /celebrities/{id}` | modification ; les champs changés sont verrouillés. 409 si un identifiant est déjà pris |
 | `POST /celebrities/{id}/refresh?reset=1` | actualisation depuis les sources (`reset` : déverrouille tout d'abord) |
@@ -36,6 +36,10 @@ Dates : `AAAA-MM-JJ`, ou `AAAA-MM` / `AAAA` quand Wikidata n'est pas plus préci
 | --- | --- |
 | `GET /celebrities/{id}/images?page=` | `{items: [{id, status: pending\|ready\|failed, source, sourceUrl, author, license, licenseUrl, caption, width, height, size, error, portrait, thumbUrl, fileUrl}], total, page, pages}` |
 | `POST /celebrities/{id}/images` | `{source: tmdb\|wikimedia\|immich\|downloader, refs: [...] (50 au plus), caption?}` → 202, copies en tâche de fond |
+| `PUT /celebrities/{id}/immich-album` | `{albumId}` (UUID d'un album Immich existant, ou null) → `{immichAlbumId}` ; droits édition + `imperium.immich.browse` |
+| `POST /celebrities/{id}/immich-album/import` | importe tout l'album rattaché → 202 `{items, created, updated, unchanged, full}` : photos absentes ajoutées, photos modifiées dans Immich (révision, Immich ≥ 1.1) ou en échec recopiées ; légende et portrait conservés |
+| `GET /celebrities/{id}/duplicates` | doublons à confirmer `{groups: [{keep, remove: [...]}], failed: [...]}` : même photo (empreinte visuelle dHash à 5 bits au plus), image conservée = portrait, sinon la plus grande ; `failed` = copies refusées car déjà présentes. 409 sans l'extension GD |
+| `POST /celebrities/{id}/duplicates/remove` | `{ids}` → `{removed, skipped}` : seuls les doublons désignés par l'analyse sont supprimés (légende reprise par l'image conservée) |
 | `POST /celebrities/{id}/images/upload` | multipart `file` (+ `caption`) : JPEG / PNG / WebP, 25 Mo au plus → 201 |
 | `PATCH /images/{id}` | `{caption}` |
 | `POST /images/{id}/retry` | relance une copie en échec |

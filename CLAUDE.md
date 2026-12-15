@@ -12,5 +12,6 @@ Plugins officiels hors cœur d'Imperium Clan Central (cœur : /home/coder/projec
 - Traductions : `tools/i18n/extract-all.sh` puis compléter les `i18n/en.json` (structure {schema, domain, locale, translations}).
 - Release : monter la version dans plugin.json, tag `<id>@<version>` → CI (`.github/workflows/release.yml`, `.gitlab-ci.yml`)
   → zip attaché à la release → import dans le market (Mon compte › Dépôts GitHub / GitLab, ADR 0005 du market).
-- Dev local sans CI : `tools/build.sh <id>` puis `bin/console market:publish dist/<zip>` dans le market.
+- Dev local sans CI : `tools/build.sh <id>`, retirer `package-lock.json` d'une copie du zip (`zip -d`, refusé par
+  `market:publish` ; l'import GitHub/GitLab le met de côté pour l'analyse OSV), puis `bin/console market:publish <copie>`.
 - Après une modification de code : `~/.local/bin/graphify update .`

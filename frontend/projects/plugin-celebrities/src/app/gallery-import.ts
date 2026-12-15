@@ -26,7 +26,7 @@ const CHUNK = 50;
             <ui-select name="mode" [label]="'Recherche' | t" [options]="commonsModes" [(ngModel)]="commonsMode" (ngModelChange)="reload()" />
             <ui-text-field class="grow" name="value" type="search" [label]="(commonsMode === 'category' ? 'Catégorie Commons' : 'Mots-clés') | t"
                            [(ngModel)]="commonsValue" (keydown.enter)="reload()" />
-            <button uiButton variant="outline" icon="lucide:search" (click)="reload()">{{ 'Chercher' | t }}</button>
+            <button uiButton variant="outline" icon="fa:magnifying-glass" (click)="reload()">{{ 'Chercher' | t }}</button>
           }
           @case ('immich') {
             <ui-select name="kind" [label]="'Parcourir' | t" [options]="immichKinds" [(ngModel)]="immichKind" (ngModelChange)="immichTarget = ''; candidates.set([])" />
@@ -40,7 +40,7 @@ const CHUNK = 50;
             <ui-select name="platform" [label]="'Réseau' | t" [options]="platformOptions()" [(ngModel)]="platform" (ngModelChange)="reload()" />
             <ui-text-field class="grow" name="author" type="search" [label]="'Compte' | t" [hint]="'Vide : tous les comptes.' | t"
                            [(ngModel)]="author" (keydown.enter)="reload()" />
-            <button uiButton variant="outline" icon="lucide:search" (click)="reload()">{{ 'Filtrer' | t }}</button>
+            <button uiButton variant="outline" icon="fa:magnifying-glass" (click)="reload()">{{ 'Filtrer' | t }}</button>
           }
         }
       </div>
@@ -77,7 +77,7 @@ const CHUNK = 50;
       <footer uiDialogFooter>
         <span class="selected">{{ '{count} sélectionnée(s)' | t: { count: selection().size } }}</span>
         <button uiButton variant="ghost" (click)="closed.emit()">{{ 'Annuler' | t }}</button>
-        <button uiButton icon="lucide:download" [disabled]="selection().size === 0 || saving()" [loading]="saving()" (click)="submit()">
+        <button uiButton icon="fa:download" [disabled]="selection().size === 0 || saving()" [loading]="saving()" (click)="submit()">
           {{ 'Ajouter à la galerie' | t }}
         </button>
       </footer>
@@ -108,6 +108,8 @@ export class GalleryImport implements OnInit {
 
   readonly source = input.required<RemoteSource>();
   readonly sheet = input.required<Sheet>();
+  /** Album Immich rattaché à la fiche ('' : aucun) : présélectionné. */
+  readonly album = input('');
   readonly closed = output();
   /** Nombre d'images mises en file. */
   readonly queued = output<number>();
@@ -160,6 +162,11 @@ export class GalleryImport implements OnInit {
         this.reload();
         break;
       case 'immich':
+        if (this.album()) {
+          this.immichKind = 'album';
+          this.immichTarget = this.album();
+          this.reload();
+        }
         this.api.immichAlbums().subscribe({ next: (a) => this.albums.set(a), error: (e: unknown) => this.fail(e) });
         this.api.immichPeople().subscribe({ next: (p) => this.people.set(p.items.filter((x) => x.name)), error: () => this.people.set([]) });
         break;

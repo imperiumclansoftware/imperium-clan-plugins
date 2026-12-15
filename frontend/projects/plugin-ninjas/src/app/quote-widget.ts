@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { UiButton, UiWidgetFront, lucideIcons, provideUiIcons } from 'ic-angular-uikit';
+import { UiButton, UiWidgetFront, fontAwesomeSvg, provideUiIcons } from 'ic-angular-uikit';
 import { I18n, TranslatePipe, provideI18nDomain } from 'icc-sdk';
-import { RefreshCw } from 'lucide';
+import { faRotate } from '@fortawesome/free-solid-svg-icons';
 import { DOMAIN, NinjasApi, errorMessage } from './api';
 import { Attribution } from './attribution';
 
@@ -10,7 +10,7 @@ import { Attribution } from './attribution';
 @Component({
   selector: 'nj-quote-widget',
   imports: [Attribution, TranslatePipe, UiButton, UiWidgetFront],
-  providers: [provideI18nDomain(DOMAIN), provideUiIcons([lucideIcons({ RefreshCw }, 'nj')])],
+  providers: [provideI18nDomain(DOMAIN), provideUiIcons([fontAwesomeSvg([faRotate], 'nj')])],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template uiWidgetFront>
@@ -31,7 +31,7 @@ import { Attribution } from './attribution';
           <div class="foot">
             <nj-attribution [status]="s" />
             @if (s.configured) {
-              <button uiButton variant="ghost" size="sm" icon="nj:refresh-cw" [loading]="quote.isLoading()" (click)="another()">{{ 'Une autre' | t }}</button>
+              <button uiButton variant="ghost" size="sm" icon="nj:rotate" [loading]="quote.isLoading()" (click)="another()">{{ 'Une autre' | t }}</button>
             }
           </div>
         }

@@ -133,6 +133,10 @@ class Celebrity
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $syncedAt = null;
 
+    /** Album Immich rattaché à la fiche (présélectionné à l'import, importé en entier par « Importer tout l'album »). */
+    #[ORM\Column(length: 36, nullable: true)]
+    private ?string $immichAlbumId = null;
+
     public function __construct(
         #[ORM\Column(length: 200)]
         private string $name,
@@ -419,6 +423,16 @@ class Celebrity
     public function getSyncedAt(): ?\DateTimeImmutable
     {
         return $this->syncedAt;
+    }
+
+    public function getImmichAlbumId(): ?string
+    {
+        return $this->immichAlbumId;
+    }
+
+    public function setImmichAlbumId(?string $albumId): void
+    {
+        $this->immichAlbumId = $albumId;
     }
 
     public function getSortName(): string

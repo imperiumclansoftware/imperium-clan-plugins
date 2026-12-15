@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { UiButton, UiSelect, UiSelectOption, UiTextField, UiWidgetBack, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, lucideIcons, provideUiIcons } from 'ic-angular-uikit';
+import { UiButton, UiSelect, UiSelectOption, UiTextField, UiWidgetBack, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, fontAwesomeSvg, provideUiIcons } from 'ic-angular-uikit';
 import { I18n, TranslatePipe, provideI18nDomain } from 'icc-sdk';
-import { ArrowRightLeft } from 'lucide';
+import { faRightLeft } from '@fortawesome/free-solid-svg-icons';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { Conversion, DOMAIN, ExchangeRate, NinjasApi, errorMessage } from './api';
 import { Attribution } from './attribution';
@@ -32,7 +32,7 @@ interface Row {
 @Component({
   selector: 'nj-exchange-widget',
   imports: [Attribution, FormsModule, TranslatePipe, UiButton, UiSelect, UiTextField, UiWidgetBack, UiWidgetFront, UiWidgetSettings],
-  providers: [provideI18nDomain(DOMAIN), provideUiIcons([lucideIcons({ ArrowRightLeft }, 'nj')])],
+  providers: [provideI18nDomain(DOMAIN), provideUiIcons([fontAwesomeSvg([faRightLeft], 'nj')])],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template uiWidgetFront>
@@ -70,7 +70,7 @@ interface Row {
         <ui-text-field [label]="'Montant' | t" type="number" name="amount" [ngModel]="amount()" (ngModelChange)="amount.set(+$event)" />
         <div class="pair">
           <ui-select [label]="'De' | t" [options]="currencyOptions" name="from" [ngModel]="from()" (ngModelChange)="from.set($event)" />
-          <button uiButton type="button" variant="ghost" size="sm" iconOnly icon="nj:arrow-right-left" [attr.aria-label]="'Inverser' | t" (click)="swap()"></button>
+          <button uiButton type="button" variant="ghost" size="sm" iconOnly icon="nj:right-left" [attr.aria-label]="'Inverser' | t" (click)="swap()"></button>
           <ui-select [label]="'Vers' | t" [options]="currencyOptions" name="to" [ngModel]="to()" (ngModelChange)="to.set($event)" />
         </div>
         <button uiButton type="submit" size="sm" [loading]="converting()" [disabled]="!(amount() > 0) || from() === to()">{{ 'Convertir' | t }}</button>

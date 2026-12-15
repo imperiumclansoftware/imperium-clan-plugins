@@ -38,7 +38,7 @@ final class ImmichTest extends TestCase
             $next = isset($body['cursor']) ? ['nextCursor' => null, 'nextPage' => null] : (isset($body['page']) ? ['nextCursor' => 'abc=', 'nextPage' => null] : ['nextPage' => '2']);
 
             return new MockResponse((string) json_encode(['assets' => ['items' => [
-                ['id' => self::A1, 'type' => 'IMAGE', 'originalFileName' => '../IMG_1.HEIC', 'originalMimeType' => 'image/heic', 'width' => 4032, 'height' => 3024, 'fileCreatedAt' => '2024-05-01T10:00:00Z'],
+                ['id' => self::A1, 'type' => 'IMAGE', 'originalFileName' => '../IMG_1.HEIC', 'originalMimeType' => 'image/heic', 'width' => 4032, 'height' => 3024, 'fileCreatedAt' => '2024-05-01T10:00:00Z', 'checksum' => 'c2hhMQ==', 'fileModifiedAt' => '2024-05-02T08:00:00Z'],
                 ['id' => self::A2, 'type' => 'VIDEO', 'originalFileName' => 'clip.mp4'],
                 ['id' => 'pas-un-uuid', 'type' => 'IMAGE'],
             ], ...$next]]), ['http_code' => 200]);
@@ -49,7 +49,7 @@ final class ImmichTest extends TestCase
         $second = $immich->assets('album', self::ALBUM, $first['next']);
         $third = $immich->assets('album', self::ALBUM, $second['next']);
 
-        self::assertSame([['id' => self::A1, 'fileName' => 'IMG_1.HEIC', 'mime' => 'image/heic', 'width' => 4032, 'height' => 3024, 'takenAt' => '2024-05-01T10:00:00Z', 'size' => null]], $first['items'], 'vidéos et identifiants invalides écartés, nom de fichier sans chemin');
+        self::assertSame([['id' => self::A1, 'fileName' => 'IMG_1.HEIC', 'mime' => 'image/heic', 'width' => 4032, 'height' => 3024, 'takenAt' => '2024-05-01T10:00:00Z', 'size' => null, 'revision' => hash('xxh128', 'c2hhMQ==|2024-05-02T08:00:00Z|')]], $first['items'], 'vidéos et identifiants invalides écartés, nom de fichier sans chemin');
         self::assertSame('p:2', $first['next']);
         self::assertSame('c:abc=', $second['next']);
         self::assertNull($third['next']);

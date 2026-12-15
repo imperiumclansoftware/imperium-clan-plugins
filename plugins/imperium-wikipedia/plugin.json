@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.wikipedia",
     "name": "Wikipedia",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "service",
     "description": "Service Wikipedia, Wikidata et Wikimedia Commons pour les autres plugins : recherche d’articles et résumés, fiche structurée d’une personne (dates, lieux, métiers, taille, identifiants et réseaux sociaux) et images libres de Commons avec auteur et licence. Réponses en cache, images servies par l’instance.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1.8",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\Wikipedia\\",
         "bundle": "Plugin\\Imperium\\Wikipedia\\WikipediaPlugin"

@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.files",
     "name": "Fichiers",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "type": "feature",
     "description": "Gestionnaire de fichiers : espace partagé (dossiers, envoi, renommage, déplacement, suppression) et fichiers publiés par les autres plugins (galeries des célébrités, images des fiches Médias…).",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1.9",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\Files\\",
         "bundle": "Plugin\\Imperium\\Files\\FilesPlugin"

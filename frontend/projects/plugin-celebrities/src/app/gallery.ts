@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { UiAlert, UiBadge, UiButton, UiDialog, UiDialogFooter, UiLoader, UiTextField } from 'ic-angular-uikit';
+import { UiAlert, UiBadge, UiButton, UiDialog, UiDialogFooter, UiLoader, UiSelect, UiSelectOption, UiTextField } from 'ic-angular-uikit';
 import { I18n, TranslatePipe } from 'icc-sdk';
-import { DOMAIN, GalleryImage, IMAGE_SOURCES, ImageSource, Sheet, SheetStatus, SheetsApi, apiError } from './api';
+import { DOMAIN, GalleryImage, IMAGE_SOURCES, ImageSource, ImmichAlbum, Sheet, SheetStatus, SheetsApi, apiError } from './api';
+import { DuplicatesDialog } from './duplicates-dialog';
 import { GalleryImport } from './gallery-import';
 import { AssetPipe } from './asset';
 
@@ -12,7 +13,7 @@ const MAX_UPLOAD = 25 * 1024 * 1024;
 /** Galerie d'une fiche : images copiées localement, import depuis les sources, portrait, légendes. */
 @Component({
   selector: 'celeb-gallery',
-  imports: [AssetPipe, FormsModule, TranslatePipe, UiAlert, UiBadge, UiButton, UiDialog, UiDialogFooter, UiLoader, UiTextField, GalleryImport],
+  imports: [AssetPipe, FormsModule, TranslatePipe, UiAlert, UiBadge, UiButton, UiDialog, UiDialogFooter, UiLoader, UiSelect, UiTextField, GalleryImport, DuplicatesDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
@@ -20,17 +21,32 @@ const MAX_UPLOAD = 25 * 1024 * 1024;
       @if (canEdit()) {
         <div class="actions" role="group" [attr.aria-label]="'Ajouter des images' | t">
           @for (source of sources(); track source) {
-            <button uiButton variant="outline" size="sm" icon="lucide:download" (click)="importing.set(source)">{{ labels[source] | t }}</button>
+            <button uiButton variant="outline" size="sm" icon="fa:download" (click)="importing.set(source)">{{ labels[source] | t }}</button>
+          }
+          @if (status()?.gallery?.duplicates && total() > 1) {
+            <button uiButton variant="outline" size="sm" icon="fa:copy" (click)="cleaning.set(true)">{{ 'Nettoyer les doublons' | t }}</button>
           }
           <input #picker class="picker" type="file" accept="image/jpeg,image/png,image/webp" multiple tabindex="-1" aria-hidden="true" (change)="upload($event)" />
-          <button uiButton variant="outline" size="sm" icon="lucide:upload" [loading]="uploading()" [disabled]="uploading()" (click)="picker.click()">
+          <button uiButton variant="outline" size="sm" icon="fa:upload" [loading]="uploading()" [disabled]="uploading()" (click)="picker.click()">
             {{ 'Envoyer des images' | t }}
           </button>
         </div>
       }
     </header>
+    @if (canEdit() && status()?.gallery?.immich) {
+      <div class="album">
+        <ui-select class="album__select" name="immichAlbum" [label]="'Album Immich de la fiche' | t" [options]="albumOptions()"
+                   [hint]="'Présélectionné à l’import depuis Immich.' | t"
+                   [ngModel]="albumId()" (ngModelChange)="linkAlbum($event)" [disabled]="linking() || syncing()" />
+        <button uiButton variant="outline" size="sm" icon="celeb:images" [loading]="syncing()" [disabled]="!albumId() || syncing() || linking()"
+                (click)="importAlbum()">{{ 'Importer tout l’album' | t }}</button>
+      </div>
+    }
     @if (error(); as e) {
       <ui-alert tone="danger" dismissible (dismissed)="error.set(null)">{{ e }}</ui-alert>
+    }
+    @if (notice(); as n) {
+      <ui-alert tone="success" dismissible (dismissed)="notice.set(null)">{{ n }}</ui-alert>
     }
 
     @if (images().length > 0) {
@@ -47,7 +63,7 @@ const MAX_UPLOAD = 25 * 1024 * 1024;
                 <span class="state" aria-hidden="true">⚠</span>
               }
               @if (image.portrait) {
-                <ui-badge class="flag" tone="primary" pill icon="lucide:user">{{ 'Portrait' | t }}</ui-badge>
+                <ui-badge class="flag" tone="primary" pill icon="fa:user">{{ 'Portrait' | t }}</ui-badge>
               }
             </button>
           </li>
@@ -101,24 +117,27 @@ const MAX_UPLOAD = 25 * 1024 * 1024;
       <footer uiDialogFooter>
         @if (selected(); as img) {
           @if (img.fileUrl) {
-            <a uiButton variant="ghost" icon="lucide:download" [href]="(img.fileUrl | asset) + '?download=1'">{{ 'Télécharger' | t }}</a>
+            <a uiButton variant="ghost" icon="fa:download" [href]="(img.fileUrl | asset) + '?download=1'">{{ 'Télécharger' | t }}</a>
           }
           @if (canEdit()) {
-            <button uiButton variant="ghost" icon="lucide:trash-2" [disabled]="busy()" (click)="remove(img)">{{ 'Supprimer' | t }}</button>
+            <button uiButton variant="ghost" icon="fa:trash-can" [disabled]="busy()" (click)="remove(img)">{{ 'Supprimer' | t }}</button>
             @if (img.status === 'failed' && img.source !== 'upload') {
-              <button uiButton variant="outline" icon="lucide:refresh-cw" [disabled]="busy()" (click)="retry(img)">{{ 'Réessayer' | t }}</button>
+              <button uiButton variant="outline" icon="fa:rotate" [disabled]="busy()" (click)="retry(img)">{{ 'Réessayer' | t }}</button>
             }
             @if (img.status === 'ready' && !img.portrait) {
-              <button uiButton variant="outline" icon="lucide:user" [disabled]="busy()" (click)="setPortrait(img)">{{ 'Utiliser comme portrait' | t }}</button>
+              <button uiButton variant="outline" icon="fa:user" [disabled]="busy()" (click)="setPortrait(img)">{{ 'Utiliser comme portrait' | t }}</button>
             }
-            <button uiButton icon="lucide:save" [disabled]="busy() || (caption.trim() === (img.caption ?? ''))" (click)="saveCaption(img)">{{ 'Enregistrer' | t }}</button>
+            <button uiButton icon="fa:floppy-disk" [disabled]="busy() || (caption.trim() === (img.caption ?? ''))" (click)="saveCaption(img)">{{ 'Enregistrer' | t }}</button>
           }
         }
       </footer>
     </ui-dialog>
 
+    @if (cleaning()) {
+      <celeb-duplicates-dialog [sheetId]="sheet().id" (closed)="cleaning.set(false)" (removed)="cleaned($event)" />
+    }
     @if (importing(); as source) {
-      <celeb-gallery-import [source]="source" [sheet]="sheet()" (closed)="importing.set(null)" (queued)="imported($event)" />
+      <celeb-gallery-import [source]="source" [sheet]="sheet()" [album]="albumId()" (closed)="importing.set(null)" (queued)="imported($event)" />
     }
   `,
   styles: `
@@ -126,6 +145,8 @@ const MAX_UPLOAD = 25 * 1024 * 1024;
     .count { font-weight: normal; color: var(--ui-color-text-muted); }
     .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
     .picker { display: none; }
+    .album { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .5rem 1rem; }
+    .album__select { flex: 1 1 16rem; max-inline-size: 28rem; }
     .grid { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
     .tile { position: relative; display: block; inline-size: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: .5rem; overflow: hidden; cursor: pointer;
       background: var(--ui-color-surface-muted, #222); }
@@ -166,6 +187,23 @@ export class Gallery {
   protected readonly selected = signal<GalleryImage | null>(null);
   protected readonly importing = signal<RemoteSource | null>(null);
   protected caption = '';
+  protected readonly notice = signal<string | null>(null);
+  protected readonly cleaning = signal(false);
+  /** Album Immich rattaché à la fiche ('' : aucun). */
+  protected readonly albumId = linkedSignal(() => this.sheet().immichAlbumId ?? '');
+  protected readonly albums = signal<readonly ImmichAlbum[] | null>(null);
+  private albumsRequested = false;
+  protected readonly linking = signal(false);
+  protected readonly syncing = signal(false);
+  protected readonly albumOptions = computed<UiSelectOption<string>[]>(() => {
+    const albums = this.albums() ?? [];
+    const current = this.albumId();
+    const options: UiSelectOption<string>[] = [{ value: '', label: this.t('Aucun album') }, ...albums.map((a) => ({ value: a.id, label: a.name || a.id }))];
+    if (current && !albums.some((a) => a.id === current)) {
+      options.push({ value: current, label: this.albums() === null ? this.t('Chargement…') : this.t('Album introuvable dans Immich') });
+    }
+    return options;
+  });
 
   /** Sources distantes proposées : TMDB si la fiche y est liée, et les plugins actifs auxquels le membre a accès. */
   protected readonly sources = computed<RemoteSource[]>(() => {
@@ -190,7 +228,59 @@ export class Gallery {
     effect(() => {
       this.caption = this.selected()?.caption ?? '';
     });
+    effect(() => {
+      if (this.canEdit() && this.status()?.gallery.immich && !this.albumsRequested) {
+        this.albumsRequested = true;
+        this.api.immichAlbums().subscribe({ next: (a) => this.albums.set(a), error: () => this.albums.set([]) });
+      }
+    });
     this.destroyRef.onDestroy(() => this.stopPolling());
+  }
+
+  protected cleaned(count: number): void {
+    this.cleaning.set(false);
+    this.notice.set(this.t('{count} doublon(s) supprimé(s).', { count }));
+    this.load(1);
+    this.portraitChange.emit();
+  }
+
+  /** Rattache (ou détache) l'album Immich de la fiche. */
+  protected linkAlbum(value: string | null): void {
+    const previous = this.albumId();
+    const albumId = value || null;
+    this.albumId.set(albumId ?? '');
+    this.linking.set(true);
+    this.api.setImmichAlbum(this.sheet().id, albumId).subscribe({
+      next: (r) => {
+        this.linking.set(false);
+        this.albumId.set(r.immichAlbumId ?? '');
+      },
+      error: (e: unknown) => {
+        this.linking.set(false);
+        this.albumId.set(previous);
+        this.error.set(apiError(e, this.t('Impossible de rattacher l’album pour le moment.')));
+      },
+    });
+  }
+
+  /** Importe tout l'album : nouvelles photos, et celles modifiées dans Immich depuis leur import. */
+  protected importAlbum(): void {
+    this.syncing.set(true);
+    this.notice.set(null);
+    this.error.set(null);
+    this.api.importImmichAlbum(this.sheet().id).subscribe({
+      next: (r) => {
+        this.syncing.set(false);
+        const parts = [this.t('{created} photo(s) ajoutée(s), {updated} recopiée(s), {unchanged} déjà à jour.', { created: r.created, updated: r.updated, unchanged: r.unchanged })];
+        if (r.full > 0) parts.push(this.t('{count} photo(s) non ajoutée(s) : la galerie est pleine.', { count: r.full }));
+        this.notice.set(parts.join(' '));
+        if (r.created > 0 || r.updated > 0) this.load(1);
+      },
+      error: (e: unknown) => {
+        this.syncing.set(false);
+        this.error.set(apiError(e, this.t('Import de l’album impossible pour le moment.')));
+      },
+    });
   }
 
   protected load(page: number): void {

@@ -15,7 +15,7 @@ const PAGE = 40;
   imports: [RouterLink, TranslatePipe, UiAlert, UiBadge, UiButton, UiLoader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="/p/imperium.celebrities">← {{ 'Toutes les célébrités' | t }}</a></p>
+    <p><a uiButton variant="ghost" size="sm" icon="celeb:arrow-left" routerLink="/p/imperium.celebrities">{{ 'Toutes les célébrités' | t }}</a></p>
 
     @if (person.error(); as e) {
       <ui-alert tone="danger">{{ message(e) }}</ui-alert>
@@ -39,14 +39,14 @@ const PAGE = 40;
               <ui-badge tone="neutral" pill>{{ 'Décédé(e)' | t }}</ui-badge>
             }
           </div>
-          <button uiButton [variant]="p.followed ? 'primary' : 'outline'" icon="lucide:star" [loading]="busy()" [disabled]="busy()"
+          <button uiButton [variant]="p.followed ? 'primary' : 'outline'" icon="fa:star" [loading]="busy()" [disabled]="busy()"
                   [attr.aria-pressed]="p.followed" (click)="toggle(p)">
             {{ (p.followed ? 'Suivie — ne plus suivre' : 'Suivre') | t }}
           </button>
           @if (sheet.value()?.[p.id]; as existing) {
-            <a uiButton variant="outline" icon="lucide:user" [routerLink]="existing.url">{{ 'Voir la fiche' | t }}</a>
+            <a uiButton variant="outline" icon="fa:user" [routerLink]="existing.url">{{ 'Voir la fiche' | t }}</a>
           } @else if (sheetStatus.value()?.canEdit) {
-            <button uiButton variant="outline" icon="lucide:plus" [loading]="creating()" [disabled]="creating()" (click)="createSheet(p.id)">{{ 'Créer la fiche' | t }}</button>
+            <button uiButton variant="outline" icon="fa:plus" [loading]="creating()" [disabled]="creating()" (click)="createSheet(p.id)">{{ 'Créer la fiche' | t }}</button>
           }
           @if (error(); as e) {
             <ui-alert tone="danger" dismissible (dismissed)="error.set(null)">{{ e }}</ui-alert>
@@ -74,9 +74,9 @@ const PAGE = 40;
           </dl>
 
           <p class="links">
-            <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="'https://www.themoviedb.org/person/' + p.id" target="_blank" rel="noopener noreferrer">TMDB</a>
+            <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="'https://www.themoviedb.org/person/' + p.id" target="_blank" rel="noopener noreferrer">TMDB</a>
             @if (p.imdbId) {
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="'https://www.imdb.com/name/' + p.imdbId + '/'" target="_blank" rel="noopener noreferrer">IMDb</a>
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="'https://www.imdb.com/name/' + p.imdbId + '/'" target="_blank" rel="noopener noreferrer">IMDb</a>
             }
           </p>
         </div>
@@ -233,7 +233,7 @@ export class PersonPage {
     this.sheets.import({ tmdbId }).subscribe({
       next: (sheet) => {
         this.creating.set(false);
-        void this.router.navigateByUrl(sheet.url);
+        void this.router.navigateByUrl(sheet.url, { state: { mediaQueued: sheet.mediaQueued === true } });
       },
       error: (e: unknown) => {
         this.creating.set(false);

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { UiIcon, UiSelect, UiSelectOption, UiSwitch, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, lucideIcons, provideUiIcons } from 'ic-angular-uikit';
-import { ChevronLeft, ChevronRight } from 'lucide';
+import { UiIcon, UiSelect, UiSelectOption, UiSwitch, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, fontAwesomeSvg, provideUiIcons } from 'ic-angular-uikit';
+import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { I18n, TranslatePipe, provideI18nDomain } from 'icc-sdk';
 import { catchError, map, of } from 'rxjs';
 import { DOMAIN, DownloaderApi, LatestAccount, PERMISSIONS, PLATFORM_IDS, PLATFORM_LABELS, PlatformId, fileUrl } from './api';
@@ -35,7 +35,7 @@ interface Tile {
   selector: 'dl-latest-accounts-widget',
   imports: [FormsModule, RouterLink, TranslatePipe, UiIcon, UiSelect, UiSwitch, UiWidgetFront, UiWidgetSettings],
   // Icônes propres au plugin (jeu « dl ») : le widget s'affiche hors des routes du plugin.
-  providers: [provideI18nDomain(DOMAIN), provideUiIcons([lucideIcons({ ChevronLeft, ChevronRight }, 'dl')])],
+  providers: [provideI18nDomain(DOMAIN), provideUiIcons([fontAwesomeSvg([faChevronLeft, faChevronRight], 'dl')])],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template uiWidgetFront>
@@ -62,7 +62,7 @@ interface Tile {
                         <img class="backdrop" [src]="tile.src" alt="" aria-hidden="true" loading="lazy" />
                         <img class="media" [src]="tile.src" alt="" loading="lazy" decoding="async" />
                       } @else {
-                        <span class="nomedia" aria-hidden="true"><ui-icon name="lucide:music" /></span>
+                        <span class="nomedia" aria-hidden="true"><ui-icon name="fa:music" /></span>
                       }
                       <span class="label">
                         <span class="name">{{ tile.account.author }}</span>

@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UiAlert, UiButton, UiDialog, UiLoader, UiTab, UiTabs, UiTextField } from 'ic-angular-uikit';
 import { I18n, TmdbClient, TmdbResult, TranslatePipe } from 'icc-sdk';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { DOMAIN, Sheet, SheetInput, SheetsApi, WikiSearchResult, apiError } from './api';
+import { Observable, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { DOMAIN, ImportedSheet, SheetInput, SheetsApi, WikiSearchResult, apiError } from './api';
 
 /** Création d'une fiche : depuis TMDB, depuis Wikidata (plugin Wikipédia) ou saisie d'un simple nom. */
 @Component({
@@ -15,7 +15,7 @@ import { DOMAIN, Sheet, SheetInput, SheetsApi, WikiSearchResult, apiError } from
   template: `
     <ui-dialog [title]="'Nouvelle fiche' | t" size="lg" [open]="open()" (closed)="closed.emit()">
       @if (open()) {
-        <ui-text-field name="query" type="search" [label]="'Nom de la personnalité' | t" prefixIcon="lucide:search" clearable
+        <ui-text-field name="query" type="search" [label]="'Nom de la personnalité' | t" prefixIcon="fa:magnifying-glass" clearable
                        [ngModel]="query()" (ngModelChange)="search($event)" />
         <ui-tabs [ariaLabel]="'Source' | t" [(selectedIndex)]="tab">
           <ui-tab label="TMDB">
@@ -31,7 +31,7 @@ import { DOMAIN, Sheet, SheetInput, SheetsApi, WikiSearchResult, apiError } from
                     <span class="nophoto" aria-hidden="true">👤</span>
                   }
                   <span class="who"><strong>{{ p.name }}</strong><span class="meta">{{ knownFor(p) }}</span></span>
-                  <button uiButton size="sm" icon="lucide:plus" [loading]="busy() === 'tmdb:' + p.id" [disabled]="busy() !== null" (click)="fromTmdb(p.id)">{{ 'Créer la fiche' | t }}</button>
+                  <button uiButton size="sm" icon="fa:plus" [loading]="busy() === 'tmdb:' + p.id" [disabled]="busy() !== null" (click)="fromTmdb(p.id)">{{ 'Créer la fiche' | t }}</button>
                 </li>
               }
             </ul>
@@ -48,7 +48,7 @@ import { DOMAIN, Sheet, SheetInput, SheetsApi, WikiSearchResult, apiError } from
                     }
                     <span class="who"><strong>{{ r.title }}</strong><span class="meta">{{ r.description }}</span></span>
                     @if (r.wikidataId; as qid) {
-                      <button uiButton size="sm" icon="lucide:plus" [loading]="busy() === qid" [disabled]="busy() !== null" (click)="fromWikidata(qid)">{{ 'Créer la fiche' | t }}</button>
+                      <button uiButton size="sm" icon="fa:plus" [loading]="busy() === qid" [disabled]="busy() !== null" (click)="fromWikidata(qid)">{{ 'Créer la fiche' | t }}</button>
                     }
                   </li>
                 }
@@ -57,7 +57,7 @@ import { DOMAIN, Sheet, SheetInput, SheetsApi, WikiSearchResult, apiError } from
           }
           <ui-tab [label]="'Saisie manuelle' | t">
             <p class="muted">{{ 'Pour une personnalité absente des sources : la fiche est créée avec ce nom, vous la complétez ensuite.' | t }}</p>
-            <button uiButton icon="lucide:plus" [disabled]="!query().trim() || busy() !== null" [loading]="busy() === 'manual'" (click)="manual()">
+            <button uiButton icon="fa:plus" [disabled]="!query().trim() || busy() !== null" [loading]="busy() === 'manual'" (click)="manual()">
               {{ 'Créer « {name} »' | t: { name: query().trim() } }}
             </button>
           </ui-tab>
@@ -127,14 +127,14 @@ export class NewSheetDialog {
     this.create('manual', this.api.create(input));
   }
 
-  private create(key: string, call: ReturnType<SheetsApi['get']>): void {
+  private create(key: string, call: Observable<ImportedSheet>): void {
     this.busy.set(key);
     this.error.set(null);
     call.subscribe({
-      next: (sheet: Sheet) => {
+      next: (sheet: ImportedSheet) => {
         this.busy.set(null);
         this.closed.emit();
-        void this.router.navigateByUrl(sheet.url);
+        void this.router.navigateByUrl(sheet.url, { state: { mediaQueued: sheet.mediaQueued === true } });
       },
       error: (e: unknown) => {
         this.busy.set(null);

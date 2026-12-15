@@ -70,7 +70,7 @@ export type ImageSource = 'tmdb' | 'wikimedia' | 'immich' | 'downloader' | 'uplo
 export interface SheetStatus {
   readonly canEdit: boolean;
   readonly sources: Readonly<Record<SourceName, boolean>>;
-  readonly gallery: { readonly wikimedia: boolean; readonly immich: boolean; readonly downloader: boolean };
+  readonly gallery: { readonly wikimedia: boolean; readonly immich: boolean; readonly downloader: boolean; readonly duplicates?: boolean };
   /** Médias actif et consultable par le membre. */
   readonly media: boolean;
   readonly mediaEdit: boolean;
@@ -108,6 +108,20 @@ export interface SourceState {
   readonly message?: string;
 }
 
+/** Fiche créée depuis TMDB ou Wikidata : `mediaQueued` si les fiches Médias de la filmographie sont créées en tâche de fond. */
+export interface ImportedSheet extends Sheet {
+  readonly mediaQueued?: boolean;
+}
+
+/** Résultat de « Importer tout l'album » : photos ajoutées, recopiées (modifiées dans Immich ou en échec), à jour, refusées (galerie pleine). */
+export interface ImmichAlbumImport {
+  readonly items: GalleryImage[];
+  readonly created: number;
+  readonly updated: number;
+  readonly unchanged: number;
+  readonly full: number;
+}
+
 export interface Sheet extends SheetSummary {
   readonly portraitFullUrl: string | null;
   readonly birthName: string | null;
@@ -125,6 +139,8 @@ export interface Sheet extends SheetSummary {
   readonly imdbId: string | null;
   readonly wikipediaUrl: string | null;
   readonly commonsCategory: string | null;
+  /** Album Immich rattaché (présélectionné à l'import, importé en entier par « Importer tout l'album »). */
+  readonly immichAlbumId: string | null;
   readonly lockedFields: readonly string[];
   readonly sources: Readonly<Partial<Record<SourceName, SourceState>>>;
   readonly imageCount: number;
@@ -193,6 +209,12 @@ export interface GalleryImage {
   readonly thumbUrl: string | null;
   readonly fileUrl: string | null;
   readonly createdAt: string;
+}
+
+/** Doublons d'une galerie : même photo (empreinte visuelle proche) et copies refusées car déjà présentes. */
+export interface DuplicateScan {
+  readonly groups: readonly { readonly keep: GalleryImage; readonly remove: readonly GalleryImage[] }[];
+  readonly failed: readonly GalleryImage[];
 }
 
 export interface GalleryPage {
@@ -316,8 +338,8 @@ export class SheetsApi {
     return this.http.get<Sheet>(`${API}/celebrities/${encodeURIComponent(id)}`);
   }
 
-  import(source: { tmdbId: number } | { wikidataId: string }): Observable<Sheet> {
-    return this.http.post<Sheet>(`${API}/celebrities/import`, source);
+  import(source: { tmdbId: number } | { wikidataId: string }): Observable<ImportedSheet> {
+    return this.http.post<ImportedSheet>(`${API}/celebrities/import`, source);
   }
 
   create(input: SheetInput): Observable<Sheet> {
@@ -354,6 +376,22 @@ export class SheetsApi {
 
   importImages(id: string, source: Exclude<ImageSource, 'upload'>, refs: readonly string[]): Observable<{ items: GalleryImage[]; skipped: number }> {
     return this.http.post<{ items: GalleryImage[]; skipped: number }>(`${API}/celebrities/${encodeURIComponent(id)}/images`, { source, refs });
+  }
+
+  duplicates(id: string): Observable<DuplicateScan> {
+    return this.http.get<DuplicateScan>(`${API}/celebrities/${encodeURIComponent(id)}/duplicates`);
+  }
+
+  removeDuplicates(id: string, ids: readonly string[]): Observable<{ removed: number; skipped: number }> {
+    return this.http.post<{ removed: number; skipped: number }>(`${API}/celebrities/${encodeURIComponent(id)}/duplicates/remove`, { ids });
+  }
+
+  setImmichAlbum(id: string, albumId: string | null): Observable<{ immichAlbumId: string | null }> {
+    return this.http.put<{ immichAlbumId: string | null }>(`${API}/celebrities/${encodeURIComponent(id)}/immich-album`, { albumId });
+  }
+
+  importImmichAlbum(id: string): Observable<ImmichAlbumImport> {
+    return this.http.post<ImmichAlbumImport>(`${API}/celebrities/${encodeURIComponent(id)}/immich-album/import`, null);
   }
 
   upload(id: string, file: File, caption: string | null): Observable<GalleryImage> {

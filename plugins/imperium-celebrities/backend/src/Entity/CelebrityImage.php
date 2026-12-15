@@ -76,6 +76,14 @@ class CelebrityImage
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $sha256 = null;
 
+    /** Révision de l'image à la source quand elle en fournit une (Immich) : une autre valeur → image à réimporter. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $sourceRevision = null;
+
+    /** Empreinte visuelle (dHash 64 bits en hexadécimal) : repère les doublons d'une même photo venue d'ailleurs. */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $fingerprint = null;
+
     #[ORM\Column(length: 200, nullable: true)]
     private ?string $error = null;
 
@@ -231,6 +239,26 @@ class CelebrityImage
     public function getSha256(): ?string
     {
         return $this->sha256;
+    }
+
+    public function getSourceRevision(): ?string
+    {
+        return $this->sourceRevision;
+    }
+
+    public function setSourceRevision(?string $revision): void
+    {
+        $this->sourceRevision = $revision;
+    }
+
+    public function getFingerprint(): ?string
+    {
+        return $this->fingerprint;
+    }
+
+    public function setFingerprint(?string $fingerprint): void
+    {
+        $this->fingerprint = $fingerprint;
     }
 
     public function getError(): ?string

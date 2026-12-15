@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.ninjas",
     "name": "API Ninjas",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "type": "service",
     "description": "Service API Ninjas pour les autres plugins : citations, faits, blagues, devinettes, culture générale, histoire, célébrités, météo et prévisions, qualité de l’air, géocodage, taux de change, heure dans le monde et jours fériés. Quatre widgets d’accueil. Clé d’API chiffrée, quotas du compte suivis, aucune réponse conservée (offre gratuite).",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1.2",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\Ninjas\\",
         "bundle": "Plugin\\Imperium\\Ninjas\\NinjasPlugin"
@@ -19,7 +19,7 @@
                 "code": "quote",
                 "title": "Citation du jour",
                 "description": "La citation du jour, et une autre au hasard d’un clic.",
-                "icon": "message-circle",
+                "icon": "comment",
                 "defaultSize": {
                     "w": 4,
                     "h": 3
@@ -45,7 +45,7 @@
                 "code": "daily",
                 "title": "Le saviez-vous ?",
                 "description": "Fait, blague, devinette, question de culture générale, conseil ou événement historique du jour, au choix.",
-                "icon": "info",
+                "icon": "circle-info",
                 "defaultSize": {
                     "w": 4,
                     "h": 3

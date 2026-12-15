@@ -38,7 +38,7 @@ import { FolderRights, NO_RIGHTS, filesSource, sameRights } from './files-api';
       }
       <div uiDialogFooter class="actions">
         @if (preview()?.url; as url) {
-          <a uiButton variant="ghost" icon="lucide:download" [href]="url + (url.includes('?') ? '&' : '?') + 'download=1'" download>{{ 'Télécharger' | t }}</a>
+          <a uiButton variant="ghost" icon="fa:download" [href]="url + (url.includes('?') ? '&' : '?') + 'download=1'" download>{{ 'Télécharger' | t }}</a>
         }
         <button uiButton (click)="preview.set(null)">{{ 'Fermer' | t }}</button>
       </div>

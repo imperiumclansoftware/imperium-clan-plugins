@@ -19,7 +19,7 @@ export type CardAction = 'cancel' | 'retry' | 'delete';
         <ui-badge appearance="outline" pill>{{ platformLabel() }}</ui-badge>
         <ui-badge [tone]="status().tone" pill [dot]="d.status === 'running'">{{ status().label | t }}</ui-badge>
         @if (d.mode === 'audio') {
-          <ui-badge appearance="outline" pill icon="lucide:music">{{ 'Audio' | t }}</ui-badge>
+          <ui-badge appearance="outline" pill icon="fa:music">{{ 'Audio' | t }}</ui-badge>
         }
         <span class="spacer"></span>
         <time class="muted" [attr.datetime]="d.createdAt">{{ d.createdAt | iccDate: 'short' }}</time>
@@ -72,12 +72,12 @@ export type CardAction = 'cancel' | 'retry' | 'delete';
               <div class="file__bar">
                 <span class="file__name" [title]="f.name">{{ f.name }}</span>
                 <span class="muted small">{{ size(f.size) }}</span>
-                <button uiButton variant="ghost" size="sm" icon="dl:maximize-2" (click)="viewing.set(i)"
+                <button uiButton variant="ghost" size="sm" icon="dl:expand" (click)="viewing.set(i)"
                         [attr.aria-label]="'Afficher {name} en plein écran' | t: { name: f.name }"></button>
-                <a uiButton variant="ghost" size="sm" icon="lucide:download" [href]="attachment(f)" [attr.download]="f.name"
+                <a uiButton variant="ghost" size="sm" icon="fa:download" [href]="attachment(f)" [attr.download]="f.name"
                    [attr.aria-label]="'Télécharger {name}' | t: { name: f.name }"></a>
                 @if (d.files.length > 1 && d.status === 'done') {
-                  <button uiButton variant="ghost" size="sm" icon="lucide:trash-2" [disabled]="busy()" (click)="deleteFile.emit(f)"
+                  <button uiButton variant="ghost" size="sm" icon="fa:trash-can" [disabled]="busy()" (click)="deleteFile.emit(f)"
                           [attr.aria-label]="'Retirer {name} de cette publication' | t: { name: f.name }"></button>
                 }
               </div>
@@ -94,13 +94,13 @@ export type CardAction = 'cancel' | 'retry' | 'delete';
 
       <footer class="actions">
         @if (d.status === 'queued' || d.status === 'running') {
-          <button uiButton variant="outline" size="sm" icon="lucide:x" [loading]="busy()" (click)="action.emit('cancel')">{{ 'Annuler' | t }}</button>
+          <button uiButton variant="outline" size="sm" icon="fa:xmark" [loading]="busy()" (click)="action.emit('cancel')">{{ 'Annuler' | t }}</button>
         }
         @if (d.status === 'failed' || d.status === 'cancelled') {
-          <button uiButton variant="outline" size="sm" icon="lucide:refresh-cw" [loading]="busy()" (click)="action.emit('retry')">{{ 'Réessayer' | t }}</button>
+          <button uiButton variant="outline" size="sm" icon="fa:rotate" [loading]="busy()" (click)="action.emit('retry')">{{ 'Réessayer' | t }}</button>
         }
         @if (d.status !== 'running') {
-          <button uiButton variant="ghost" size="sm" icon="lucide:trash-2" [disabled]="busy()" (click)="action.emit('delete')">{{ 'Supprimer' | t }}</button>
+          <button uiButton variant="ghost" size="sm" icon="fa:trash-can" [disabled]="busy()" (click)="action.emit('delete')">{{ 'Supprimer' | t }}</button>
         }
       </footer>
     </ui-card>

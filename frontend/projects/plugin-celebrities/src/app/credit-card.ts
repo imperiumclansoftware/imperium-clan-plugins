@@ -44,12 +44,12 @@ import { AssetPipe } from './asset';
     }
     <span class="badges">
       @if (cr.media) {
-        <ui-badge tone="success" pill icon="lucide:clapperboard">{{ 'Fiche Médias' | t }}</ui-badge>
+        <ui-badge tone="success" pill icon="fa:clapperboard">{{ 'Fiche Médias' | t }}</ui-badge>
       } @else if (!canCreate() && cr.tmdbId) {
-        <ui-badge tone="neutral" pill icon="lucide:external-link">TMDB</ui-badge>
+        <ui-badge tone="neutral" pill icon="fa:arrow-up-right-from-square">TMDB</ui-badge>
       }
       @if (removable()) {
-        <button uiButton size="sm" variant="ghost" icon="lucide:x" [attr.aria-label]="'Retirer' | t" (click)="remove.emit(cr)"></button>
+        <button uiButton size="sm" variant="ghost" icon="fa:xmark" [attr.aria-label]="'Retirer' | t" (click)="remove.emit(cr)"></button>
       }
     </span>
   `,

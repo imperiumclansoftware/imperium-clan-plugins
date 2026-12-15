@@ -23,7 +23,8 @@ export default withNativeFederation({
   // SDK d'Imperium Clan Central : une seule instance pour l'hôte et tous les plugins.
   sharedMappings: mappingsFromWorkspace({ singleton: true }).only(['icc-sdk']).get(),
 
-  skip: ['rxjs/ajax', 'rxjs/fetch', 'rxjs/testing', 'rxjs/webSocket'],
+  // Font Awesome n'est pas partagé : le plugin n'embarque que les icônes qu'il importe.
+  skip: ['rxjs/ajax', 'rxjs/fetch', 'rxjs/testing', 'rxjs/webSocket', /^@fortawesome\//],
 
   features: {
     denseChunking: true,

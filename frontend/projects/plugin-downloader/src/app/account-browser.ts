@@ -1,10 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UiAlert, UiBadge, UiButton, UiCard, UiIcon, UiLoader, UiSelect, UiSelectOption, UiTextField } from 'ic-angular-uikit';
 import { I18n, IccDatePipe, TranslatePipe } from 'icc-sdk';
 import { AccountListing, AccountPost, DOMAIN, DownloaderApi, DownloaderStatus, MediaDownload, PlatformId, apiUrl } from './api';
 import { MediaViewer, ViewerItem } from './media-viewer';
+
+/** Compte à afficher dès l'ouverture : lien du profil ou @nom, plateforme ('' : d'après le lien). */
+export interface BrowseQuery {
+  readonly account: string;
+  readonly platform: PlatformId | '';
+}
 
 /**
  * Publications récentes d'un compte public (profil Instagram / TikTok, chaîne YouTube, page Facebook) : vignettes,
@@ -17,13 +23,13 @@ import { MediaViewer, ViewerItem } from './media-viewer';
   template: `
     <ui-card appearance="outlined">
       <form class="form" (ngSubmit)="search()">
-        <ui-text-field class="account" name="account" prefixIcon="lucide:user" clearable required
+        <ui-text-field class="account" name="account" prefixIcon="fa:user" clearable required
                        [label]="'Compte' | t" [placeholder]="'https://www.instagram.com/nom/ ou @nom' | t"
                        [hint]="'Lien du profil ou de la chaîne, ou @nom avec la plateforme choisie.' | t"
                        [(ngModel)]="account" [disabled]="loading()" />
         <ui-select class="platform" name="platform" [label]="'Plateforme' | t" [options]="platformOptions()" [(ngModel)]="platform" />
         <div class="form__actions">
-          <button uiButton type="submit" icon="lucide:search" [loading]="loading() && posts().length === 0" [disabled]="account().trim() === ''">
+          <button uiButton type="submit" icon="fa:magnifying-glass" [loading]="loading() && posts().length === 0" [disabled]="account().trim() === ''">
             {{ 'Afficher les publications' | t }}
           </button>
         </div>
@@ -48,7 +54,7 @@ import { MediaViewer, ViewerItem } from './media-viewer';
         <h2>{{ l.account.title ?? l.account.name }}</h2>
         @if (l.account.title) { <span class="muted">{{ l.account.name }}</span> }
         <span class="spacer"></span>
-        <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="l.account.url" target="_blank" rel="noopener noreferrer nofollow">
+        <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="l.account.url" target="_blank" rel="noopener noreferrer nofollow">
           {{ 'Voir le compte' | t }}
         </a>
       </header>
@@ -65,23 +71,23 @@ import { MediaViewer, ViewerItem } from './media-viewer';
               }
               <span class="thumb__badges">
                 @if (p.kind === 'video') {
-                  <span class="chip"><ui-icon name="lucide:video" />{{ p.duration !== null ? duration(p.duration) : ('Vidéo' | t) }}</span>
+                  <span class="chip"><ui-icon name="fa:video" />{{ p.duration !== null ? duration(p.duration) : ('Vidéo' | t) }}</span>
                 }
-                @if (p.count > 1) { <span class="chip"><ui-icon name="lucide:image" />{{ p.count }}</span> }
+                @if (p.count > 1) { <span class="chip"><ui-icon name="fa:image" />{{ p.count }}</span> }
               </span>
             </button>
             <p class="post__title" [title]="p.title ?? ''">{{ p.title || ('Sans légende' | t) }}</p>
             <div class="post__bar">
               @if (p.date) { <time class="muted small" [attr.datetime]="p.date">{{ p.date | iccDate: 'date' }}</time> }
               <span class="spacer"></span>
-              <a uiButton variant="ghost" size="sm" icon="lucide:external-link" [href]="p.url" target="_blank" rel="noopener noreferrer nofollow"
+              <a uiButton variant="ghost" size="sm" icon="fa:arrow-up-right-from-square" [href]="p.url" target="_blank" rel="noopener noreferrer nofollow"
                  [attr.aria-label]="'Voir la publication' | t"></a>
             </div>
             <div class="post__action">
               @if (queued().has(p.url)) {
-                <ui-badge tone="success" pill icon="lucide:check">{{ 'Ajoutée' | t }}</ui-badge>
+                <ui-badge tone="success" pill icon="fa:check">{{ 'Ajoutée' | t }}</ui-badge>
               } @else {
-                <button uiButton variant="outline" size="sm" icon="lucide:download" [disabled]="!p.downloadable" [loading]="pending().has(p.url)"
+                <button uiButton variant="outline" size="sm" icon="fa:download" [disabled]="!p.downloadable" [loading]="pending().has(p.url)"
                         (click)="download(p)" [attr.aria-label]="'Télécharger la publication {title}' | t: { title: label(p) }">
                   {{ 'Télécharger' | t }}
                 </button>
@@ -134,7 +140,7 @@ import { MediaViewer, ViewerItem } from './media-viewer';
     .detail pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; margin: .5rem 0 0; }
   `,
 })
-export class AccountBrowser {
+export class AccountBrowser implements OnInit {
   private readonly api = inject(DownloaderApi);
   private readonly i18n = inject(I18n);
   private readonly t = this.i18n.scope(DOMAIN);
@@ -142,6 +148,8 @@ export class AccountBrowser {
   readonly status = input.required<DownloaderStatus>();
   /** Publication envoyée dans la file : la page l'ajoute à la bibliothèque. */
   readonly queuedDownload = output<MediaDownload>();
+  /** Compte recherché à l'ouverture (lien depuis un autre plugin). */
+  readonly initial = input<BrowseQuery | null>(null);
 
   protected readonly account = signal('');
   protected readonly platform = signal<PlatformId | ''>('');
@@ -171,6 +179,15 @@ export class AccountBrowser {
     size: null,
     link: p.url,
   })));
+
+  ngOnInit(): void {
+    const initial = this.initial();
+    if (initial) {
+      this.account.set(initial.account);
+      this.platform.set(this.status().platforms.some((p) => p.id === initial.platform) ? initial.platform : '');
+      this.search();
+    }
+  }
 
   protected search(): void {
     const account = this.account().trim();

@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.tmdb",
     "name": "TMDB",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "type": "service",
     "description": "Service The Movie Database (TMDB) pour les autres plugins : recherche et fiches de films, séries et personnes, tendances, personnalités populaires, genres et images, plus un widget « Tendances » pour le tableau de bord. Jeton d’accès saisi dans les réglages, réponses en cache, langue de l’utilisateur.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1.2",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\Tmdb\\",
         "bundle": "Plugin\\Imperium\\Tmdb\\TmdbPlugin"

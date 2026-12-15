@@ -82,11 +82,11 @@ const SOCIAL_URLS: Readonly<Record<string, string>> = {
                 <ui-select [name]="'platform' + i" [ariaLabel]="'Réseau' | t" [options]="platformOptions" [(ngModel)]="row.platform" (ngModelChange)="fillUrl(row)" />
                 <ui-text-field [name]="'handle' + i" [ariaLabel]="'Identifiant' | t" placeholder="identifiant" [(ngModel)]="row.handle" (ngModelChange)="fillUrl(row)" />
                 <ui-text-field [name]="'url' + i" type="url" [ariaLabel]="'Adresse' | t" placeholder="https://…" [(ngModel)]="row.url" />
-                <button uiButton type="button" variant="ghost" size="sm" icon="lucide:trash-2" [attr.aria-label]="'Retirer' | t" (click)="removeSocial(i)"></button>
+                <button uiButton type="button" variant="ghost" size="sm" icon="fa:trash-can" [attr.aria-label]="'Retirer' | t" (click)="removeSocial(i)"></button>
               </div>
             }
             @if (socials().length < 20) {
-              <button uiButton type="button" variant="outline" size="sm" icon="lucide:plus" (click)="addSocial()">{{ 'Ajouter un réseau' | t }}</button>
+              <button uiButton type="button" variant="outline" size="sm" icon="fa:plus" (click)="addSocial()">{{ 'Ajouter un réseau' | t }}</button>
             }
           </fieldset>
 
@@ -106,7 +106,7 @@ const SOCIAL_URLS: Readonly<Record<string, string>> = {
       }
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="closed.emit()">{{ 'Annuler' | t }}</button>
-        <button uiButton icon="lucide:save" [loading]="saving()" [disabled]="saving() || !v.name.trim()" (click)="save()">{{ 'Enregistrer' | t }}</button>
+        <button uiButton icon="fa:floppy-disk" [loading]="saving()" [disabled]="saving() || !v.name.trim()" (click)="save()">{{ 'Enregistrer' | t }}</button>
       </footer>
     </ui-dialog>
   `,

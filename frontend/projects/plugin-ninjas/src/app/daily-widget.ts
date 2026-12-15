@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { UiButton, UiSelect, UiSelectOption, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, lucideIcons, provideUiIcons } from 'ic-angular-uikit';
+import { UiButton, UiSelect, UiSelectOption, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext, fontAwesomeSvg, provideUiIcons } from 'ic-angular-uikit';
 import { I18n, TranslatePipe, i18nKey, provideI18nDomain } from 'icc-sdk';
-import { Eye, RefreshCw } from 'lucide';
+import { faEye, faRotate } from '@fortawesome/free-solid-svg-icons';
 import { DOMAIN, DailyItem, DailyKind, NinjasApi, errorMessage } from './api';
 import { Attribution } from './attribution';
 
@@ -28,7 +28,7 @@ const KINDS: Readonly<Record<DailyKind, { readonly label: string; readonly rando
 @Component({
   selector: 'nj-daily-widget',
   imports: [Attribution, FormsModule, TranslatePipe, UiButton, UiSelect, UiWidgetFront, UiWidgetSettings],
-  providers: [provideI18nDomain(DOMAIN), provideUiIcons([lucideIcons({ Eye, RefreshCw }, 'nj')])],
+  providers: [provideI18nDomain(DOMAIN), provideUiIcons([fontAwesomeSvg([faEye, faRotate], 'nj')])],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template uiWidgetFront>
@@ -63,7 +63,7 @@ const KINDS: Readonly<Record<DailyKind, { readonly label: string; readonly rando
                 <button uiButton variant="ghost" size="sm" icon="nj:eye" (click)="revealed.set(true)">{{ 'Voir la réponse' | t }}</button>
               }
               @if (s.configured && canDrawAnother()) {
-                <button uiButton variant="ghost" size="sm" icon="nj:refresh-cw" [loading]="item.isLoading()" (click)="another()">{{ 'Au hasard' | t }}</button>
+                <button uiButton variant="ghost" size="sm" icon="nj:rotate" [loading]="item.isLoading()" (click)="another()">{{ 'Au hasard' | t }}</button>
               }
             </span>
           </div>
