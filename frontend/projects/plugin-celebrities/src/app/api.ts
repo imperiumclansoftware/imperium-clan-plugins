@@ -366,6 +366,11 @@ export class SheetsApi {
     return this.http.post<MediaLink>(`${API}/celebrities/${encodeURIComponent(id)}/credits/${encodeURIComponent(creditId)}/media`, null);
   }
 
+  /** Fiches Médias manquantes de la filmographie, créées en tâche de fond. */
+  createMedia(id: string): Observable<{ mediaQueued: boolean }> {
+    return this.http.post<{ mediaQueued: boolean }>(`${API}/celebrities/${encodeURIComponent(id)}/media`, null);
+  }
+
   removeCredit(id: string, creditId: string): Observable<unknown> {
     return this.http.delete(`${API}/celebrities/${encodeURIComponent(id)}/credits/${encodeURIComponent(creditId)}`);
   }

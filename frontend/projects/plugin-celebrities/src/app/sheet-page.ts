@@ -195,11 +195,19 @@ const BROWSABLE: ReadonlySet<string> = new Set(['instagram', 'facebook', 'tiktok
         @for (kind of kinds; track kind.value) {
           <ui-tab [label]="(kind.label | t) + ' (' + creditsOf(kind.value).length + ')'" [icon]="kind.icon">
             <ng-template uiTabContent>
-              @if (credits.isLoading()) {
+              @if (credits.isLoading() && !credits.hasValue()) {
                 <ui-loader [label]="'Chargement…' | t" />
               } @else {
                 @if (status.value()?.media && !canCreateMedia()) {
                   <p class="muted small">{{ 'Les œuvres sans fiche Médias renvoient vers TMDB.' | t }}</p>
+                }
+                @if (canCreateMedia() && canEdit() && missingMedia() > 0 && !mediaQueued()) {
+                  <p class="media-bulk">
+                    <button uiButton variant="outline" size="sm" icon="fa:plus" [loading]="creatingMedia()" (click)="createMedia(c)">
+                      {{ 'Créer les fiches Médias manquantes ({count})' | t: { count: missingMedia() } }}
+                    </button>
+                    <span class="muted small">{{ 'Films et séries TV, en arrière-plan.' | t }}</span>
+                  </p>
                 }
                 <ul class="works">
                   @for (cr of creditsOf(kind.value).slice(0, limit()); track cr.id) {
@@ -248,6 +256,7 @@ const BROWSABLE: ReadonlySet<string> = new Set(['instagram', 'facebook', 'tiktok
     .socials { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
     .bio { white-space: pre-line; max-inline-size: 75ch; line-height: 1.6; }
     .credit { font-size: .8rem; color: var(--ui-color-text-muted); }
+    .media-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: 0 .75rem; }
     .tabs { display: block; margin-block-start: 1.5rem; }
     .works { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1.25rem 1rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
     .works > li { min-inline-size: 0; }
@@ -285,6 +294,7 @@ export class SheetPage {
   protected readonly confirmDelete = signal(false);
   protected readonly busy = signal<'refresh' | 'reset' | 'delete' | null>(null);
   protected readonly adding = signal<string | null>(null);
+  protected readonly creatingMedia = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly tab = signal(0);
   protected readonly limit = signal(PAGE);
@@ -309,6 +319,8 @@ export class SheetPage {
   private readonly sortedCredits = computed<readonly SheetCredit[]>(() =>
     [...(this.credits.value() ?? [])].sort((a, b) => (b.date ?? '9999').localeCompare(a.date ?? '9999') || a.title.localeCompare(b.title)),
   );
+  /** Œuvres TMDB de la filmographie sans fiche Médias. */
+  protected readonly missingMedia = computed(() => (this.credits.value() ?? []).filter((c) => c.tmdbId !== null && c.media === null).length);
   private readonly movies = computed(() => this.sortedCredits().filter((c) => c.kind === 'movie'));
   private readonly shows = computed(() => this.sortedCredits().filter((c) => c.kind === 'tv'));
 
@@ -317,6 +329,19 @@ export class SheetPage {
     effect(() => {
       const id = this.id();
       if (/^[1-9]\d{0,8}$/.test(id)) void this.router.navigate(['/p/imperium.celebrities/tmdb', id], { replaceUrl: true });
+    });
+    // Fiches Médias créées en arrière-plan : la filmographie est relue toutes les 10 s, 10 min au plus.
+    effect((onCleanup) => {
+      if (!this.mediaQueued()) return;
+      let rounds = 0;
+      const timer = setInterval(() => {
+        if (++rounds > 60 || (this.credits.hasValue() && this.missingMedia() === 0)) {
+          clearInterval(timer);
+          return;
+        }
+        if (!this.credits.isLoading()) this.credits.reload();
+      }, 10_000);
+      onCleanup(() => clearInterval(timer));
     });
     // Nouvel onglet : on repart d'une liste courte.
     effect(() => {
@@ -432,6 +457,22 @@ export class SheetPage {
       },
       error: (e: unknown) => {
         this.adding.set(null);
+        this.error.set(apiError(e, this.t('Ajout aux Médias impossible pour le moment.')));
+      },
+    });
+  }
+
+  protected createMedia(c: Sheet): void {
+    if (this.creatingMedia()) return;
+    this.creatingMedia.set(true);
+    this.api.createMedia(c.id).subscribe({
+      next: ({ mediaQueued }) => {
+        this.creatingMedia.set(false);
+        if (mediaQueued) this.mediaQueued.set(true);
+        else this.credits.reload();
+      },
+      error: (e: unknown) => {
+        this.creatingMedia.set(false);
         this.error.set(apiError(e, this.t('Ajout aux Médias impossible pour le moment.')));
       },
     });

@@ -477,6 +477,25 @@ final class SheetController extends AbstractController
         }
     }
 
+    /**
+     * Crée en tâche de fond les fiches Médias manquantes de la filmographie TMDB d'une fiche existante (fiches
+     * ajoutées avant la création automatique, ou œuvres apparues depuis à l'actualisation).
+     */
+    #[Route('/{id}/media', name: 'media_create', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
+    #[IsGranted(self::PERMISSION_EDIT)]
+    public function createMedia(#[CurrentUser] User $user, string $id): JsonResponse
+    {
+        if (null === $this->media || !$this->isGranted('imperium.media.edit')) {
+            return $this->error('Le plugin Médias n’est pas actif.', Response::HTTP_CONFLICT);
+        }
+        $celebrity = $this->find($id);
+        if (!$this->consume($user, 10)) {
+            return $this->error('Trop de requêtes : réessayez dans quelques secondes.', Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        return $this->json(['mediaQueued' => $this->queueMedia($celebrity, $user)], Response::HTTP_ACCEPTED);
+    }
+
     /** Rattache à la main une fiche Médias (œuvre absente de TMDB, ou non retrouvée). */
     #[Route('/{id}/credits', name: 'credit_add', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
     #[IsGranted(self::PERMISSION_EDIT)]

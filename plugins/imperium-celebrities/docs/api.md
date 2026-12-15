@@ -27,6 +27,7 @@ Dates : `AAAA-MM-JJ`, ou `AAAA-MM` / `AAAA` quand Wikidata n'est pas plus préci
 | --- | --- |
 | `GET /celebrities/{id}/credits` | `[{id, source: tmdb\|manual, kind, title, tmdbId, date, roles, posterPath, vote, votes, media}]` ; `media` : fiche Médias liée (si Médias est actif et le droit `imperium.media.view` accordé) |
 | `POST /celebrities/{id}/credits/{creditId}/media` | crée (ou renvoie) la fiche Médias de l’œuvre ; droit `imperium.media.edit` seul → 201 |
+| `POST /celebrities/{id}/media` | crée en tâche de fond les fiches Médias manquantes de la filmographie TMDB ; droits `imperium.celebrities.edit` + `imperium.media.edit` → 202 `{mediaQueued}` (`false` : rien à créer) ; 409 sans Médias |
 | `POST /celebrities/{id}/credits` | `{mediaId, roles}` : rattache à la main une fiche Médias |
 | `DELETE /celebrities/{id}/credits/{creditId}` | retire un rattachement manuel |
 
