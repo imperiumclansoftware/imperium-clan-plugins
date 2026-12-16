@@ -26,6 +26,7 @@ use Plugin\Imperium\Celebrities\Service\CelebrityImporter;
 use Plugin\Imperium\Celebrities\Service\Clean;
 use Plugin\Imperium\Celebrities\Service\Duplicates;
 use Plugin\Imperium\Celebrities\Service\Gallery;
+use Plugin\Imperium\Celebrities\Service\Statistics;
 use Plugin\Imperium\Immich\Service\Immich;
 use Plugin\Imperium\Tmdb\Service\Tmdb;
 use Plugin\Imperium\Tmdb\Service\TmdbImages;
@@ -483,5 +484,67 @@ final class CelebritiesTest extends TestCase
         self::assertSame(['date' => '2027-02-28', 'age' => 31, 'days' => 0], SheetController::birthdayInWeek('1996-02-29', new \DateTimeImmutable('2027-02-28')), '29 février fêté le 28.');
         self::assertSame(['date' => '2028-02-29', 'age' => 32, 'days' => 0], SheetController::birthdayInWeek('1996-02-29', new \DateTimeImmutable('2028-02-29')));
         self::assertSame(['date' => '2028-02-29', 'age' => 32, 'days' => -5], SheetController::birthdayInWeek('1996-02-29', new \DateTimeImmutable('2028-03-05')), 'Année bissextile : fêté le 29, pas le 28.');
+    }
+
+    /**
+     * @param list<string> $nationalities
+     *
+     * @return array{name: string, gender: ?string, birthDate: ?string, deathDate: ?string, heightCm: ?int, nationalities: list<string>, occupations: list<string>, department: ?string, netWorthUsd: ?string, portraitId: mixed, biography: ?string, socials: array<mixed>}
+     */
+    private static function person(string $name, ?string $gender = null, ?string $birthDate = null, ?string $deathDate = null, ?int $heightCm = null, array $nationalities = [], ?string $netWorth = null): array
+    {
+        return ['name' => $name, 'gender' => $gender, 'birthDate' => $birthDate, 'deathDate' => $deathDate, 'heightCm' => $heightCm, 'nationalities' => $nationalities, 'occupations' => [], 'department' => null, 'netWorthUsd' => $netWorth, 'portraitId' => null, 'biography' => null, 'socials' => []];
+    }
+
+    public function testAgePyramidCountsTheLivingByTenYearBracketAndGender(): void
+    {
+        $today = new \DateTimeImmutable('2026-12-16');
+        $people = [
+            self::person('A', 'female', '1990-12-17'), // 35 ans (anniversaire demain)
+            self::person('B', 'female', '1990-12-16'), // 36 ans
+            self::person('C', 'male', '1930-01-01'),   // 96 ans → 90+
+            self::person('D', 'male', '1950-01-01', '2020-01-01'), // décédé : ignoré
+            self::person('E', 'male', '1990'),         // date incomplète : ignorée
+        ];
+        $chart = Statistics::compute('ages', $people, $today);
+
+        self::assertSame(3, $chart['total']);
+        self::assertSame('90+', $chart['labels'][0]);
+        self::assertSame('0–9', $chart['labels'][9]);
+        self::assertSame(['male', 'female'], array_column($chart['series'], 'key'), 'Série « other » omise quand elle est vide.');
+        self::assertSame(1, $chart['series'][0]['values'][0]);
+        self::assertSame(2, $chart['series'][1]['values'][6], 'Tranche 30–39.');
+        self::assertSame(35, Statistics::age('1990-12-17', null, $today));
+        self::assertSame(70, Statistics::age('1950-01-01', '2020-01-01', $today), 'Âge au décès.');
+    }
+
+    public function testHeightsNationalitiesAndNetWorthRankings(): void
+    {
+        $today = new \DateTimeImmutable('2026-12-16');
+        $people = [
+            self::person('A', 'female', null, null, 163, ['France', 'États-Unis'], '5000000'),
+            self::person('B', 'female', null, null, 169, ['États-Unis', 'États-Unis'], '9000000'),
+            self::person('C', 'nonbinary', null, null, 181, ['Canada']),
+        ];
+
+        $heights = Statistics::compute('heights', $people, $today);
+        self::assertSame(['160–164', '165–169', '170–174', '175–179', '180–184'], $heights['labels']);
+        self::assertSame(['male', 'female', 'other'], array_column($heights['series'], 'key'), 'Mêmes couleurs que la pyramide.');
+        self::assertSame([1, 1, 0, 0, 0], $heights['series'][1]['values']);
+        self::assertSame(['female', 'nonbinary'], Statistics::compute('genders', $people, $today)['labels'], 'Ordre fixe des genres.');
+        self::assertSame(3, $heights['total']);
+
+        $nationalities = Statistics::compute('nationalities', $people, $today);
+        self::assertSame(['États-Unis', 'Canada', 'France'], $nationalities['labels'], 'Décroissant, puis alphabétique ; une personne compte une fois.');
+        self::assertSame([2, 1, 1], $nationalities['series'][0]['values']);
+
+        $worth = Statistics::compute('net-worth', $people, $today);
+        self::assertSame(['B', 'A'], $worth['labels']);
+        self::assertSame([9000000, 5000000], $worth['series'][0]['values']);
+
+        $summary = Statistics::summary($people, $today, 7);
+        self::assertSame(['female' => 166.0, 'male' => null], $summary['averageHeight']);
+        self::assertSame(3, $summary['nationalities']);
+        self::assertSame(['female' => 2, 'male' => 0, 'other' => 1], $summary['genders']);
     }
 }

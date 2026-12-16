@@ -2,7 +2,7 @@
     "schema": 1,
     "id": "imperium.celebrities",
     "name": "Célébrités",
-    "version": "2.8.1",
+    "version": "2.9.1",
     "type": "feature",
     "description": "Fiches locales de célébrités : données fusionnées depuis TMDB, Wikidata / Wikipédia et API Ninjas (biographie, dates, nationalités, métiers, taille, fortune, réseaux sociaux), galerie d'images copiées depuis TMDB, Wikimedia Commons, un album Immich, les médias téléchargés ou un envoi, filmographie rattachée aux fiches Médias. Découverte des personnalités populaires et suivi par membre.",
     "vendor": "Imperium Clan Software",
@@ -74,6 +74,32 @@
                 },
                 "minW": 3,
                 "minH": 3,
+                "maxInstances": 1
+            },
+            {
+                "code": "stats",
+                "title": "Statistiques des célébrités",
+                "description": "Un graphique au choix pour chaque widget : pyramide des âges, genres, nationalités, tailles, décennies et mois de naissance, métiers, spécialités, fortunes, filmographies, images, fiches complètes ; tableau des valeurs au verso.",
+                "icon": "users",
+                "defaultSize": {
+                    "w": 6,
+                    "h": 5
+                },
+                "minW": 3,
+                "minH": 4,
+                "maxInstances": 10
+            },
+            {
+                "code": "key-figures",
+                "title": "Chiffres clés des célébrités",
+                "description": "Nombre de fiches, part de femmes et d’hommes, âge moyen et médian, âges extrêmes, tailles moyennes, nationalités et images en galerie.",
+                "icon": "table-columns",
+                "defaultSize": {
+                    "w": 6,
+                    "h": 3
+                },
+                "minW": 3,
+                "minH": 2,
                 "maxInstances": 1
             }
         ]
