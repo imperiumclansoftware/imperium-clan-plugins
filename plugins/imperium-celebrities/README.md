@@ -10,12 +10,12 @@ Plugin de fonctionnalité : fiches locales de personnalités, avec galerie d'ima
 - **Réseaux sociaux** : Instagram, X, Facebook, TikTok, YouTube, Threads, Bluesky, LinkedIn… repris de TMDB et de
   Wikidata, modifiables.
 - **Galerie** : images copiées dans le stockage du plugin (jamais liées à distance), avec source, auteur et licence :
-  photos TMDB, Wikimedia Commons, album ou personne Immich, médias téléchargés par le membre (filtrés par les comptes
+  photos TMDB, Wikimedia Commons, Openverse (photos sous licence libre), album ou personne Immich, médias téléchargés par le membre (filtrés par les comptes
   de la fiche), ou envoi de fichiers (JPEG, PNG, WebP, 25 Mo au plus). Copie en tâche de fond ; choix du portrait.
 - **Fiche en onglets** (2.1) : Biographie, Galerie, Films, Séries TV. Les œuvres sont des cartes qui ouvrent la fiche
   du plugin Médias ; sans fiche, la carte la crée (droit `imperium.media.edit`) ou renvoie vers TMDB.
 - **Dossiers** (2.2, cœur ≥ 0.1.9, ADR 0013) : un dossier par fiche au nom de la personnalité, galerie rangée par
-  source (`<Nom>/Galerie/{Envoyées,Téléchargements,Immich,TMDB,Wikimedia}/`), renommé avec la fiche ; parcourable dans
+  source (`<Nom>/Galerie/{Envoyées,Téléchargements,Immich,TMDB,Wikimedia,Openverse}/`), renommé avec la fiche ; parcourable dans
   le plugin **Fichiers** (`imperium.files`), où l'on peut envoyer dans « Envoyées » et supprimer. Les images
   existantes sont rangées en tâche de fond.
 - **Widget « Célébrités »** (2.3) du tableau de bord : carrousel de portraits — dernières fiches ou prochains

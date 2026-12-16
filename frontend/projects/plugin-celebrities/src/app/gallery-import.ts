@@ -12,7 +12,7 @@ const CHUNK = 50;
 
 /**
  * Choix d'images dans une source puis copie dans la galerie (tâche de fond). Les vignettes sont servies par
- * l'instance (proxys TMDB, Wikipédia, Immich, fichiers du téléchargeur) : aucune image externe dans la page.
+ * l'instance (proxys TMDB, Wikipédia, Openverse, Immich, fichiers du téléchargeur) : aucune image externe dans la page.
  */
 @Component({
   selector: 'celeb-gallery-import',
@@ -26,6 +26,10 @@ const CHUNK = 50;
             <ui-select name="mode" [label]="'Recherche' | t" [options]="commonsModes" [(ngModel)]="commonsMode" (ngModelChange)="reload()" />
             <ui-text-field class="grow" name="value" type="search" [label]="(commonsMode === 'category' ? 'Catégorie Commons' : 'Mots-clés') | t"
                            [(ngModel)]="commonsValue" (keydown.enter)="reload()" />
+            <button uiButton variant="outline" icon="fa:magnifying-glass" (click)="reload()">{{ 'Chercher' | t }}</button>
+          }
+          @case ('openverse') {
+            <ui-text-field class="grow" name="query" type="search" [label]="'Mots-clés' | t" [(ngModel)]="openverseQuery" (keydown.enter)="reload()" />
             <button uiButton variant="outline" icon="fa:magnifying-glass" (click)="reload()">{{ 'Chercher' | t }}</button>
           }
           @case ('immich') {
@@ -70,7 +74,13 @@ const CHUNK = 50;
         <button uiButton variant="outline" (click)="more()">{{ 'Charger plus' | t }}</button>
       }
 
-      @if (source() === 'wikimedia') {
+      @if (source() === 'openverse') {
+        <p class="note">
+          {{ 'Photos sous licence libre trouvées avec Openverse, qui ne les cautionne ni ne vérifie leurs licences : vérifiez la licence de chaque image (certaines interdisent l’utilisation commerciale ou la modification).' | t }}
+          @if (openverseTotal() > 0) { {{ '{count} résultat(s), 240 consultables au plus.' | t: { count: openverseTotal() } }} }
+        </p>
+      }
+      @if (source() === 'wikimedia' || source() === 'openverse') {
         <p class="note">{{ 'Auteur et licence de chaque image sont conservés avec la copie : respectez-les en cas de réutilisation.' | t }}</p>
       }
 
@@ -128,6 +138,8 @@ export class GalleryImport implements OnInit {
   protected readonly people = signal<readonly ImmichPerson[]>([]);
   protected readonly accounts = signal<readonly { platform: string; handle: string }[]>([]);
 
+  protected openverseQuery = '';
+  protected readonly openverseTotal = signal(0);
   protected commonsMode: 'category' | 'search' = 'search';
   protected commonsValue = '';
   protected immichKind: 'album' | 'person' = 'album';
@@ -159,6 +171,10 @@ export class GalleryImport implements OnInit {
       case 'wikimedia':
         this.commonsMode = sheet.commonsCategory ? 'category' : 'search';
         this.commonsValue = sheet.commonsCategory ?? sheet.name;
+        this.reload();
+        break;
+      case 'openverse':
+        this.openverseQuery = sheet.name;
         this.reload();
         break;
       case 'immich':
@@ -260,6 +276,30 @@ export class GalleryImport implements OnInit {
               r.items.map((f) => ({ ref: f.file, thumbUrl: this.api.commonsThumb(f.file, 330), label: f.description ?? f.file, detail: [f.author, f.license].filter(Boolean).join(' · ') })),
               r.next,
             ),
+          error,
+        });
+        break;
+      }
+      case 'openverse': {
+        const q = this.openverseQuery.trim();
+        if (!q) {
+          this.loading.set(false);
+          return;
+        }
+        const page = typeof cursor === 'number' ? cursor : 1;
+        this.api.openverse(q, page).subscribe({
+          next: (r) => {
+            this.openverseTotal.set(r.total);
+            append(
+              r.items.map((i) => ({
+                ref: i.id,
+                thumbUrl: this.api.openverseThumb(i.id),
+                label: i.title ?? i.id,
+                detail: [i.creator, i.license].filter(Boolean).join(' · '),
+              })),
+              r.page < r.pageCount ? r.page + 1 : null,
+            );
+          },
           error,
         });
         break;

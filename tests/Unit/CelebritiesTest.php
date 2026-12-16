@@ -73,7 +73,7 @@ final class CelebritiesTest extends TestCase
         $root = \dirname(__DIR__, 2).'/plugins';
         $celebrities = PluginManifest::fromFile($root.'/imperium-celebrities/plugin.json');
 
-        self::assertSame(['imperium.downloader', 'imperium.immich', 'imperium.media', 'imperium.ninjas', 'imperium.wikipedia'], array_keys($celebrities->optionalDependencies));
+        self::assertSame(['imperium.downloader', 'imperium.immich', 'imperium.media', 'imperium.ninjas', 'imperium.openverse', 'imperium.wikipedia'], array_keys($celebrities->optionalDependencies));
         foreach ($celebrities->optionalDependencies as $id => $constraint) {
             $shipped = PluginManifest::fromFile($root.'/'.str_replace('.', '-', $id).'/plugin.json');
             self::assertTrue(\Composer\Semver\Semver::satisfies($shipped->version, $constraint), $id.' '.$shipped->version.' satisfait '.$constraint);

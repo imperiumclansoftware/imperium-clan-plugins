@@ -13,6 +13,7 @@ Journaux et Traductions restent dans le dépôt du cœur (plugins d'administrati
 | Téléchargements (`imperium.downloader`) | `plugins/imperium-downloader` | `frontend/projects/plugin-downloader` | fonctionnalité |
 | API Ninjas (`imperium.ninjas`) | `plugins/imperium-ninjas` | `frontend/projects/plugin-ninjas` (widgets) | service |
 | Wikipédia (`imperium.wikipedia`) | `plugins/imperium-wikipedia` | — | service |
+| Openverse (`imperium.openverse`) | `plugins/imperium-openverse` | — | service |
 | Immich (`imperium.immich`) | `plugins/imperium-immich` | — | service |
 | Hello (`imperium.hello`) | `plugins/imperium-hello` | `frontend/projects/plugin-hello` | exemple |
 

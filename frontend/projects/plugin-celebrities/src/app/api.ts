@@ -65,12 +65,12 @@ export const DEPARTMENTS: Readonly<Record<string, string>> = {
 
 export type Gender = 'female' | 'male' | 'nonbinary' | 'other';
 export type SourceName = 'tmdb' | 'wikipedia' | 'ninjas';
-export type ImageSource = 'tmdb' | 'wikimedia' | 'immich' | 'downloader' | 'upload';
+export type ImageSource = 'tmdb' | 'wikimedia' | 'openverse' | 'immich' | 'downloader' | 'upload';
 
 export interface SheetStatus {
   readonly canEdit: boolean;
   readonly sources: Readonly<Record<SourceName, boolean>>;
-  readonly gallery: { readonly wikimedia: boolean; readonly immich: boolean; readonly downloader: boolean; readonly duplicates?: boolean };
+  readonly gallery: { readonly wikimedia: boolean; readonly openverse?: boolean; readonly immich: boolean; readonly downloader: boolean; readonly duplicates?: boolean };
   /** Médias actif et consultable par le membre. */
   readonly media: boolean;
   readonly mediaEdit: boolean;
@@ -243,6 +243,17 @@ export interface DownloadCandidates {
   readonly accounts: readonly Social[];
 }
 
+/** Photo trouvée par Openverse (plugin imperium.openverse). */
+export interface OpenverseImage {
+  readonly id: string;
+  readonly title: string | null;
+  readonly creator: string | null;
+  readonly license: string;
+  readonly provider: string | null;
+  readonly width: number | null;
+  readonly height: number | null;
+}
+
 export interface CommonsFile {
   readonly file: string;
   readonly width: number | null;
@@ -296,6 +307,7 @@ export const IMAGE_SOURCES: Readonly<Record<ImageSource, string>> = {
   immich: 'Immich',
   downloader: i18nKey('Téléchargements'),
   upload: i18nKey('Envoi'),
+  openverse: 'Openverse',
 };
 
 export const PLATFORMS: Readonly<Record<string, string>> = {
@@ -314,6 +326,7 @@ export const PLATFORMS: Readonly<Record<string, string>> = {
 
 const WIKI = '/api/ext/imperium.wikipedia';
 const IMMICH = '/api/ext/imperium.immich';
+const OPENVERSE = '/api/ext/imperium.openverse';
 
 /** Fiches locales, galeries et filmographies (API /celebrities et /images du plugin). */
 @Injectable({ providedIn: 'root' })
@@ -441,6 +454,14 @@ export class SheetsApi {
 
   commonsThumb(file: string, width: 120 | 330 | 500 | 960 = 330): string {
     return assetUrl(`${WIKI}/thumbnail/${width}?file=${encodeURIComponent(file)}`) ?? '';
+  }
+
+  openverse(q: string, page: number): Observable<{ items: OpenverseImage[]; page: number; pageCount: number; total: number }> {
+    return this.http.get<{ items: OpenverseImage[]; page: number; pageCount: number; total: number }>(`${OPENVERSE}/search`, { params: { q, page } });
+  }
+
+  openverseThumb(id: string): string {
+    return assetUrl(`${OPENVERSE}/images/${encodeURIComponent(id)}/thumb`) ?? '';
   }
 
   immichAlbums(): Observable<ImmichAlbum[]> {

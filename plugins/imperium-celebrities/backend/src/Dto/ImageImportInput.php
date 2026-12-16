@@ -7,10 +7,10 @@ namespace Plugin\Imperium\Celebrities\Dto;
 use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/** Images à copier dans la galerie : source et références (chemins TMDB, fichiers Commons, assets Immich, médias). */
+/** Images à copier dans la galerie : source et références (chemins TMDB, fichiers Commons, assets Immich, médias, images Openverse). */
 final class ImageImportInput
 {
-    #[Assert\Choice(choices: [CelebrityImage::TMDB, CelebrityImage::WIKIMEDIA, CelebrityImage::IMMICH, CelebrityImage::DOWNLOADER])]
+    #[Assert\Choice(choices: [CelebrityImage::TMDB, CelebrityImage::WIKIMEDIA, CelebrityImage::IMMICH, CelebrityImage::DOWNLOADER, CelebrityImage::OPENVERSE])]
     public string $source = '';
 
     /** @var list<string> */

@@ -14,5 +14,6 @@ parameters:
         - plugins/imperium-ninjas/backend/src
         - plugins/imperium-wikipedia/backend/src
         - plugins/imperium-immich/backend/src
+        - plugins/imperium-openverse/backend/src
         - plugins/imperium-hello/backend/src
         - tests

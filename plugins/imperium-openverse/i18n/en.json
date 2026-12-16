@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "domain": "imperium.openverse",
+  "locale": "en",
+  "translations": {
+    "Durée du cache (heures)": "Cache duration (hours)",
+    "Image introuvable sur Openverse.": "Image not found on Openverse.",
+    "Images marquées comme sensibles par Openverse ou leur source. Désactivé par défaut.": "Images marked as sensitive by Openverse or their source. Disabled by default.",
+    "Images proposées selon leur licence. Toutes : y compris les licences « pas d’utilisation commerciale » (NC) et « pas de modification » (ND).": "Images offered according to their license. All: including “non-commercial” (NC) and “no derivatives” (ND) licenses.",
+    "Images trouvées avec Openverse, qui ne les cautionne ni ne vérifie leurs licences : chaque image garde son auteur et sa licence.": "Images found with Openverse, which neither endorses them nor verifies their licenses: each image keeps its author and license.",
+    "Inclure les contenus sensibles": "Include sensitive content",
+    "Licences acceptées": "Accepted licenses",
+    "Modification autorisée": "Modification allowed",
+    "Openverse": "Openverse",
+    "Openverse est injoignable pour le moment.": "Openverse cannot be reached right now.",
+    "Requête Openverse invalide.": "Invalid Openverse request.",
+    "Service Openverse pour les autres plugins : recherche de photos sous licence libre (Creative Commons, domaine public) provenant de Flickr, Wikimedia Commons, musées et autres sources, avec auteur, licence et page d’origine. Accès anonyme, réponses en cache, images servies par l’instance.": "Openverse service for other plugins: search for openly licensed photos (Creative Commons, public domain) from Flickr, Wikimedia Commons, museums and other sources, with author, license and original page. Anonymous access, cached responses, images served by the instance.",
+    "Toutes les licences libres": "All open licenses",
+    "Trop de requêtes vers Openverse : réessayez plus tard.": "Too many requests to Openverse: try again later.",
+    "Utilisation commerciale autorisée": "Commercial use allowed"
+  }
+}

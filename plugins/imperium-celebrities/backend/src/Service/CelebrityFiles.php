@@ -34,6 +34,7 @@ final readonly class CelebrityFiles
         CelebrityImage::IMMICH => 'Immich',
         CelebrityImage::TMDB => 'TMDB',
         CelebrityImage::WIKIMEDIA => 'Wikimedia',
+        CelebrityImage::OPENVERSE => 'Openverse',
     ];
     private const string LEGACY_DIR = 'images';
     private const string LAYOUT_MARKER = '.disposition-2';

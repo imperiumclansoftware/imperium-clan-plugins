@@ -90,6 +90,7 @@ final class SheetController extends AbstractController
                 'wikimedia' => $this->gallery->available(CelebrityImage::WIKIMEDIA),
                 'immich' => $this->gallery->available(CelebrityImage::IMMICH) && $this->isGranted('imperium.immich.browse'),
                 'downloader' => $this->gallery->available(CelebrityImage::DOWNLOADER) && $this->isGranted('imperium.downloader.download'),
+                'openverse' => $this->gallery->available(CelebrityImage::OPENVERSE),
                 'duplicates' => Duplicates::available(),
             ],
             'media' => null !== $this->media && $this->isGranted('imperium.media.view'),

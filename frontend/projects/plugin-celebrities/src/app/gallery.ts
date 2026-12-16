@@ -213,6 +213,7 @@ export class Gallery {
     const list: RemoteSource[] = [];
     if (this.sheet().tmdbId) list.push('tmdb');
     if (status?.gallery.wikimedia) list.push('wikimedia');
+    if (status?.gallery.openverse) list.push('openverse');
     if (status?.gallery.immich) list.push('immich');
     if (status?.gallery.downloader) list.push('downloader');
     return list;

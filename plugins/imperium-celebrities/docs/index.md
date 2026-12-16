@@ -32,6 +32,7 @@ données des sources » les déverrouille et relit les sources.
 « Ajouter des images » propose les sources disponibles pour le membre :
 
 - **TMDB** : photos de profil de la personnalité ;
+- **Openverse** (plugin Openverse) : photos sous licence libre (Flickr, Commons, musées…) trouvées par mots-clés, le nom de la fiche par défaut ; auteur, licence et page d'origine gardés ;
 - **Wikimedia Commons** : catégorie Commons de la personnalité ou recherche par mots-clés (auteur et licence gardés) ;
 - **Immich** : un album ou une personne reconnue de votre serveur Immich (droit `imperium.immich.browse`) ;
 - **Téléchargements** : vos médias téléchargés (droit `imperium.downloader.download`), filtrés par défaut sur le

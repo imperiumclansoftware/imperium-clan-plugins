@@ -91,7 +91,7 @@ final class GalleryController extends AbstractController
         ]);
     }
 
-    /** Copie d'images depuis TMDB, Wikimedia Commons, Immich ou les médias téléchargés (tâche de fond). */
+    /** Copie d'images depuis TMDB, Wikimedia Commons, Openverse, Immich ou les médias téléchargés (tâche de fond). */
     #[Route('/celebrities/{id}/images', name: 'gallery_import', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
     #[IsGranted(SheetController::PERMISSION_EDIT)]
     public function import(string $id, #[CurrentUser] User $user, #[MapRequestPayload] ImageImportInput $input): JsonResponse

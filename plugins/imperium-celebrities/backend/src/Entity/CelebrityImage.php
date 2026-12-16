@@ -29,7 +29,8 @@ class CelebrityImage
     public const string IMMICH = 'immich';
     public const string DOWNLOADER = 'downloader';
     public const string UPLOAD = 'upload';
-    public const array SOURCES = [self::TMDB, self::WIKIMEDIA, self::IMMICH, self::DOWNLOADER, self::UPLOAD];
+    public const string OPENVERSE = 'openverse';
+    public const array SOURCES = [self::TMDB, self::WIKIMEDIA, self::IMMICH, self::DOWNLOADER, self::UPLOAD, self::OPENVERSE];
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]

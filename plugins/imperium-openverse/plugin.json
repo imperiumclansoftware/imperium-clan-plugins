@@ -1,0 +1,52 @@
+{
+    "schema": 1,
+    "id": "imperium.openverse",
+    "name": "Openverse",
+    "version": "1.0.1",
+    "type": "service",
+    "description": "Service Openverse pour les autres plugins : recherche de photos sous licence libre (Creative Commons, domaine public) provenant de Flickr, Wikimedia Commons, musées et autres sources, avec auteur, licence et page d’origine. Accès anonyme, réponses en cache, images servies par l’instance.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.2",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Openverse\\",
+        "bundle": "Plugin\\Imperium\\Openverse\\OpenversePlugin"
+    },
+    "settings": [
+        {
+            "code": "licenses",
+            "label": "Licences acceptées",
+            "description": "Images proposées selon leur licence. Toutes : y compris les licences « pas d’utilisation commerciale » (NC) et « pas de modification » (ND).",
+            "type": "choice",
+            "default": "all",
+            "choices": [
+                {
+                    "value": "all",
+                    "label": "Toutes les licences libres"
+                },
+                {
+                    "value": "commercial",
+                    "label": "Utilisation commerciale autorisée"
+                },
+                {
+                    "value": "modification",
+                    "label": "Modification autorisée"
+                }
+            ]
+        },
+        {
+            "code": "mature",
+            "label": "Inclure les contenus sensibles",
+            "description": "Images marquées comme sensibles par Openverse ou leur source. Désactivé par défaut.",
+            "type": "boolean",
+            "default": false
+        },
+        {
+            "code": "cacheHours",
+            "label": "Durée du cache (heures)",
+            "type": "integer",
+            "default": 24,
+            "min": 1,
+            "max": 168
+        }
+    ]
+}

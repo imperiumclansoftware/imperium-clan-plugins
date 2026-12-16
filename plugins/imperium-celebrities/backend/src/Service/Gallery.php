@@ -13,6 +13,8 @@ use Plugin\Imperium\Celebrities\Message\ImportCelebrityImage;
 use Plugin\Imperium\Downloader\Api\MediaLibrary;
 use Plugin\Imperium\Immich\Service\Immich;
 use Plugin\Imperium\Immich\Service\ImmichException;
+use Plugin\Imperium\Openverse\Service\Openverse;
+use Plugin\Imperium\Openverse\Service\OpenverseException;
 use Plugin\Imperium\Tmdb\Service\TmdbException;
 use Plugin\Imperium\Tmdb\Service\TmdbImages;
 use Plugin\Imperium\Wikipedia\Service\Wikipedia;
@@ -34,6 +36,8 @@ final readonly class Gallery
     private const int MAX_ALBUM_PAGES = 25;
     private const int MAX_ATTEMPTS = 4;
     public const string TMDB_PATTERN = '/^\/[A-Za-z0-9]{6,64}\.(?:jpg|png)$/';
+    /** Identifiant d'image Openverse (pas Openverse::ID_PATTERN : classe absente si le plugin facultatif ne l'est pas). */
+    public const string UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
     public const string DOWNLOAD_PATTERN = '/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/';
 
     public function __construct(
@@ -46,6 +50,7 @@ final readonly class Gallery
         private ?Wikipedia $wikipedia = null,
         private ?Immich $immich = null,
         private ?MediaLibrary $library = null,
+        private ?Openverse $openverse = null,
     ) {
     }
 
@@ -57,6 +62,7 @@ final readonly class Gallery
             CelebrityImage::WIKIMEDIA => null !== $this->wikipedia,
             CelebrityImage::IMMICH => null !== $this->immich,
             CelebrityImage::DOWNLOADER => null !== $this->library,
+            CelebrityImage::OPENVERSE => null !== $this->openverse,
             default => false,
         };
     }
@@ -69,6 +75,7 @@ final readonly class Gallery
             CelebrityImage::WIKIMEDIA => '' !== trim($ref) && mb_strlen($ref) <= 240 && 1 !== preg_match('/[\x00-\x1F\x7F|#<>\[\]{}]/u', $ref),
             CelebrityImage::IMMICH => 1 === preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $ref),
             CelebrityImage::DOWNLOADER => 1 === preg_match(self::DOWNLOAD_PATTERN, $ref),
+            CelebrityImage::OPENVERSE => 1 === preg_match(self::UUID_PATTERN, $ref),
             default => false,
         };
     }
@@ -221,7 +228,7 @@ final readonly class Gallery
             }
         } catch (GalleryException $e) {
             $image->fail($e->getMessage());
-        } catch (TmdbException|WikipediaException $e) {
+        } catch (TmdbException|WikipediaException|OpenverseException $e) {
             if (self::rateLimited($e) && $attempt < self::MAX_ATTEMPTS) {
                 $this->bus->dispatch(new ImportCelebrityImage($image->getId()->toRfc4122(), $attempt + 1), [new DelayStamp(15_000 * 2 ** $attempt)]);
 
@@ -243,7 +250,8 @@ final readonly class Gallery
     private static function rateLimited(\Throwable $e): bool
     {
         return ($e instanceof WikipediaException && WikipediaException::RATE_LIMITED === $e->kind)
-            || ($e instanceof TmdbException && TmdbException::RATE_LIMITED === $e->kind);
+            || ($e instanceof TmdbException && TmdbException::RATE_LIMITED === $e->kind)
+            || ($e instanceof OpenverseException && OpenverseException::RATE_LIMITED === $e->kind);
     }
 
     /** Supprime une image et ses fichiers ; le portrait est retiré s'il s'agissait de celle-ci. */
@@ -346,6 +354,25 @@ final readonly class Gallery
                 try {
                     $thumb = $wikipedia->download($ref, 500, CelebrityFiles::MAX_BYTES)['content'];
                 } catch (WikipediaException) {
+                    $thumb = null;
+                }
+
+                return [$full['content'], $thumb];
+
+            case CelebrityImage::OPENVERSE:
+                $openverse = $this->openverse ?? throw new GalleryException(Translator::mark('Le plugin Openverse n’est pas actif.'));
+                $full = $openverse->download($ref, CelebrityFiles::MAX_BYTES);
+                $info = $full['info'];
+                $image->describe(
+                    Clean::text($info['creator'] ?? null, 300),
+                    Clean::text($info['license'] ?? null, 80),
+                    Clean::url($info['licenseUrl'] ?? null),
+                    Clean::url($info['pageUrl'] ?? null),
+                    Clean::text($info['title'] ?? null, 500),
+                );
+                try {
+                    $thumb = $openverse->thumbnail($ref)['content'];
+                } catch (OpenverseException) {
                     $thumb = null;
                 }
 
