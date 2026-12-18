@@ -139,4 +139,16 @@ final class MediaTest extends TestCase
         self::assertSame(['type' => 'poster', 'path' => '/posterFR1.jpg', 'language' => 'fr'], $list[30]);
         self::assertSame(['type' => 'logo', 'path' => '/logoEN01.png', 'language' => 'en'], $list[31]);
     }
+
+    public function testTheSameTmdbFileIsSelectedOnlyOnce(): void
+    {
+        $list = MediaImporter::imageList([
+            'backdrops' => [['file_path' => '/same01.jpg'], ['file_path' => '/same01.jpg']],
+            'posters' => [['file_path' => '/same01.jpg', 'iso_639_1' => 'fr'], ['file_path' => '/poster01.jpg']],
+            'logos' => [['file_path' => '/poster01.jpg']],
+        ]);
+
+        self::assertSame(['/same01.jpg', '/poster01.jpg'], array_column($list, 'path'), 'contrainte unique (fiche, chemin TMDB)');
+        self::assertSame(['backdrop', 'poster'], array_column($list, 'type'));
+    }
 }

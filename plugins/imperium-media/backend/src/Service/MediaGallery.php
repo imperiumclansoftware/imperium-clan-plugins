@@ -46,7 +46,13 @@ final readonly class MediaGallery
             $existing[$image->getTmdbPath()] = $image;
         }
         $positions = [];
+        $kept = [];
         foreach ($selection as $wanted) {
+            // Chemin unique par fiche (contrainte plugin_imperium_media_image_path) : un doublon de la sélection est ignoré.
+            if (isset($kept[$wanted['path']])) {
+                continue;
+            }
+            $kept[$wanted['path']] = true;
             $position = $positions[$wanted['type']] = ($positions[$wanted['type']] ?? -1) + 1;
             $image = $existing[$wanted['path']] ?? null;
             unset($existing[$wanted['path']]);

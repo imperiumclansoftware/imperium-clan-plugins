@@ -2,7 +2,7 @@
     "schema": 1,
     "id": "imperium.media",
     "name": "Médias",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "type": "feature",
     "description": "Fiches locales de films et de séries TV : import depuis TMDB (synopsis, affiche, genres, saisons, réalisation, distribution), modification, recherche. Les fiches de célébrités y sont rattachées.",
     "vendor": "Imperium Clan Software",

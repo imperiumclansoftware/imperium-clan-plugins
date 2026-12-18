@@ -106,13 +106,16 @@ final readonly class MediaImporter
     public static function imageList(array $images): array
     {
         $list = [];
+        $seen = [];
         foreach ([MediaImage::BACKDROP => 'backdrops', MediaImage::POSTER => 'posters', MediaImage::LOGO => 'logos'] as $type => $key) {
             $count = 0;
             foreach (\is_array($images[$key] ?? null) ? $images[$key] : [] as $image) {
                 $path = \is_array($image) ? self::path($image['file_path'] ?? null) : null;
-                if (null === $path || $count >= MediaImage::LIMITS[$type]) {
+                // Un même fichier peut figurer deux fois chez TMDB (même liste ou deux types) : une image par chemin.
+                if (null === $path || isset($seen[$path]) || $count >= MediaImage::LIMITS[$type]) {
                     continue;
                 }
+                $seen[$path] = true;
                 $language = $image['iso_639_1'] ?? null;
                 $list[] = ['type' => $type, 'path' => $path, 'language' => \is_string($language) && 1 === preg_match('/^[a-z]{2}$/', $language) ? $language : null];
                 ++$count;
