@@ -39,6 +39,12 @@ données des sources » les déverrouille et relit les sources.
   compte de la fiche (Instagram, Facebook, TikTok, YouTube) ;
 - **Envoyer des images** : JPEG, PNG ou WebP de 25 Mo au plus.
 
+**Importer depuis les albums Immich** (onglet Fiches, 2.11) crée les fiches à partir des noms de vos albums : un
+album « Emma Watson » ou « Emma Watson (2019) » est associé à la fiche existante du même nom, sinon à la personne
+TMDB la plus connue portant exactement ce nom. Les propositions s'affichent avant l'import : les albums dont le nom
+n'est pas celui d'une personne sont ignorés, les homonymes restent décochés et une autre personne peut être choisie.
+La fiche est ensuite créée en tâche de fond, l'album lui est rattaché et ses photos sont copiées dans la galerie.
+
 Les images sont **copiées** dans le stockage du plugin (`ICC_PLUGIN_DATA_DIR/imperium.celebrities`) par une tâche de
 fond (service `jobs` en Docker) : la galerie reste complète même si la source disparaît. 1 000 images au plus par
 fiche ; une image identique (même contenu) n'est ajoutée qu'une fois. La première image copiée devient le portrait ;

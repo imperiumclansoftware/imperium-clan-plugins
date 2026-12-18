@@ -12,6 +12,8 @@ Plugin de fonctionnalité : fiches locales de personnalités, avec galerie d'ima
 - **Galerie** : images copiées dans le stockage du plugin (jamais liées à distance), avec source, auteur et licence :
   photos TMDB, Wikimedia Commons, Openverse (photos sous licence libre), album ou personne Immich, médias téléchargés par le membre (filtrés par les comptes
   de la fiche), ou envoi de fichiers (JPEG, PNG, WebP, 25 Mo au plus). Copie en tâche de fond ; choix du portrait.
+- **Import depuis les albums Immich** (2.11) : fiches créées depuis les noms des albums (fiche existante du même nom,
+  sinon personne TMDB au nom identique ; propositions vérifiées avant l'import), album rattaché et photos importées.
 - **Fiche en onglets** (2.1) : Biographie, Galerie, Films, Séries TV. Les œuvres sont des cartes qui ouvrent la fiche
   du plugin Médias ; sans fiche, la carte la crée (droit `imperium.media.edit`) ou renvoie vers TMDB.
 - **Dossiers** (2.2, cœur ≥ 0.1.9, ADR 0013) : un dossier par fiche au nom de la personnalité, galerie rangée par

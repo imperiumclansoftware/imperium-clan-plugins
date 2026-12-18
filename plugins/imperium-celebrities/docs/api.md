@@ -21,6 +21,16 @@ Routes sous `/api/ext/imperium.celebrities`, réservées aux membres connectés,
 
 Dates : `AAAA-MM-JJ`, ou `AAAA-MM` / `AAAA` quand Wikidata n'est pas plus précis.
 
+## Import depuis les albums Immich (2.11)
+
+Droits : édition des fiches + `imperium.immich.browse`.
+
+| Route | Réponse |
+| --- | --- |
+| `GET /celebrities/immich-albums` | `{items: [{id, name, assetCount, thumbnailAssetId, personName, celebrity, existing}], tmdb, media}` : `personName` = nom de personne tiré du nom de l'album (null : « Vacances 2019 »…), `celebrity` = fiche déjà rattachée, `existing` = fiche sans album du même nom (casse, accents et ponctuation ignorés). Compte pour 5 appels |
+| `GET /celebrities/immich-albums/match?name=` | `{match, ambiguous, candidates: [{id, name, profilePath, department, knownFor, exact, sheet}]}` : `match` = personne TMDB la plus populaire dont le nom correspond exactement, `ambiguous` s'il y a d'autres homonymes exacts |
+| `POST /celebrities/immich-albums/import` | `{items: [{albumId, tmdbId} ou {albumId, celebrityId}]}` (100 au plus) → 202 `{queued, skipped}` : tâche `ImportCelebrityFromImmichAlbum` par album (fiche créée ou retrouvée, album rattaché, puis `SyncCelebrityImmichAlbum` et fiches Médias si le membre a `imperium.media.edit`). Albums inconnus ou déjà rattachés et fiches ayant déjà un album : `skipped`. Compte pour 20 appels |
+
 ## Filmographie
 
 | Route | Réponse |

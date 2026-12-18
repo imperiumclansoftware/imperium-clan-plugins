@@ -277,6 +277,46 @@ export interface ImmichAlbum {
   readonly thumbnailAssetId: string | null;
 }
 
+/** Fiche citée par l'import depuis les albums Immich. */
+export interface AlbumSheet {
+  readonly id: string;
+  readonly name: string;
+  readonly url: string;
+}
+
+/** Album Immich vu par l'import : nom de personne déduit, fiche déjà rattachée ou fiche existante du même nom. */
+export interface AlbumEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly assetCount: number;
+  readonly thumbnailAssetId: string | null;
+  readonly personName: string | null;
+  readonly celebrity: AlbumSheet | null;
+  readonly existing: AlbumSheet | null;
+}
+
+export interface AlbumList {
+  readonly items: readonly AlbumEntry[];
+  /** TMDB configuré (recherche des personnes possible). */
+  readonly tmdb: boolean;
+  /** Les fiches Médias de la filmographie seront créées aussi. */
+  readonly media: boolean;
+}
+
+/** Personne TMDB proposée pour un album : `exact` si le nom correspond, `sheet` si une fiche existe déjà. */
+export interface AlbumCandidate extends Omit<Celebrity, 'followed'> {
+  readonly exact: boolean;
+  readonly sheet: { readonly id: string; readonly name: string; readonly hasAlbum: boolean } | null;
+}
+
+export interface AlbumMatch {
+  readonly match: number | null;
+  readonly ambiguous: boolean;
+  readonly candidates: readonly AlbumCandidate[];
+}
+
+export type AlbumTarget = { readonly albumId: string; readonly tmdbId: number } | { readonly albumId: string; readonly celebrityId: string };
+
 export interface ImmichPerson {
   readonly id: string;
   readonly name: string | null;
@@ -409,6 +449,21 @@ export class SheetsApi {
 
   importImmichAlbum(id: string): Observable<ImmichAlbumImport> {
     return this.http.post<ImmichAlbumImport>(`${API}/celebrities/${encodeURIComponent(id)}/immich-album/import`, null);
+  }
+
+  /** Albums Immich, pour créer des fiches depuis leurs noms. */
+  albums(): Observable<AlbumList> {
+    return this.http.get<AlbumList>(`${API}/celebrities/immich-albums`);
+  }
+
+  /** Personne TMDB portant le nom d'un album. */
+  albumMatch(name: string): Observable<AlbumMatch> {
+    return this.http.get<AlbumMatch>(`${API}/celebrities/immich-albums/match`, { params: { name } });
+  }
+
+  /** Fiches créées et albums rattachés en tâche de fond (100 albums par appel au plus). */
+  importAlbums(items: readonly AlbumTarget[]): Observable<{ queued: number; skipped: number }> {
+    return this.http.post<{ queued: number; skipped: number }>(`${API}/celebrities/immich-albums/import`, { items });
   }
 
   upload(id: string, file: File, caption: string | null): Observable<GalleryImage> {

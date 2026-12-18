@@ -19,7 +19,12 @@ const EMPTY: SheetList = { items: [], total: 0, page: 0, pages: 1 };
       <ui-text-field class="search" [label]="'Rechercher une fiche' | t" type="search" prefixIcon="fa:magnifying-glass" clearable
                      [ngModel]="query()" (ngModelChange)="search($event)" />
       @if (canEdit()) {
-        <button uiButton icon="fa:plus" (click)="create.emit()">{{ 'Nouvelle fiche' | t }}</button>
+        <div class="actions">
+          @if (immich()) {
+            <button uiButton variant="outline" icon="celeb:images" (click)="importAlbums.emit()">{{ 'Importer depuis les albums Immich' | t }}</button>
+          }
+          <button uiButton icon="fa:plus" (click)="create.emit()">{{ 'Nouvelle fiche' | t }}</button>
+        </div>
       }
     </div>
     @if (error(); as e) {
@@ -47,6 +52,7 @@ const EMPTY: SheetList = { items: [], total: 0, page: 0, pages: 1 };
   `,
   styles: `
     .bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; justify-content: space-between; margin-block: 1rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     .search { flex: 1 1 18rem; max-inline-size: 26rem; }
     .grid { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1.25rem 1rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
     .muted { color: var(--ui-color-text-muted); }
@@ -58,7 +64,10 @@ export class SheetsTab {
   private readonly queries = new Subject<string>();
 
   readonly canEdit = input(false);
+  /** Albums Immich consultables : bouton « Importer depuis les albums Immich ». */
+  readonly immich = input(false);
   readonly create = output();
+  readonly importAlbums = output();
   /** Nombre total de fiches (libellé de l'onglet). */
   readonly total = output<number>();
 
@@ -67,6 +76,11 @@ export class SheetsTab {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly empty = computed(() => this.listing().items.length === 0);
+
+  /** Recharge la première page (après un import, par exemple). */
+  reload(): void {
+    this.load(1);
+  }
 
   constructor() {
     this.queries.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.load(1));

@@ -2,7 +2,7 @@
     "schema": 1,
     "id": "imperium.celebrities",
     "name": "Célébrités",
-    "version": "2.10.0",
+    "version": "2.11.0",
     "type": "feature",
     "description": "Fiches locales de célébrités : données fusionnées depuis TMDB, Wikidata / Wikipédia et API Ninjas (biographie, dates, nationalités, métiers, taille, fortune, réseaux sociaux), galerie d'images copiées depuis TMDB, Wikimedia Commons, Openverse, un album Immich, les médias téléchargés ou un envoi, filmographie rattachée aux fiches Médias. Découverte des personnalités populaires et suivi par membre.",
     "vendor": "Imperium Clan Software",

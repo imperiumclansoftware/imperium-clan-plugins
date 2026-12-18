@@ -9,6 +9,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Celebrity, CelebritiesApi, DOMAIN, SheetsApi } from './api';
 import { NewSheetDialog } from './new-sheet-dialog';
 import { SheetsTab } from './sheets-tab';
+import { ImmichAlbumsDialog } from './immich-albums-dialog';
 import { PersonCard } from './person-card';
 
 /** Liste d'une source paginée (populaires ou recherche) : pages chargées à la suite (« Charger plus »). */
@@ -23,7 +24,7 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
 /** Accueil du plugin : fiches locales, découverte (populaires et recherche TMDB), célébrités suivies par le membre. */
 @Component({
   selector: 'celeb-people-page',
-  imports: [FormsModule, NgTemplateOutlet, TranslatePipe, UiAlert, UiButton, UiLoader, UiTab, UiTabs, UiTextField, PersonCard, SheetsTab, NewSheetDialog],
+  imports: [FormsModule, NgTemplateOutlet, TranslatePipe, UiAlert, UiButton, UiLoader, UiTab, UiTabs, UiTextField, PersonCard, SheetsTab, NewSheetDialog, ImmichAlbumsDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
@@ -43,7 +44,8 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
 
     <ui-tabs [ariaLabel]="'Célébrités' | t" [(selectedIndex)]="tab">
       <ui-tab [label]="sheetsLabel()" icon="fa:users">
-        <celeb-sheets-tab [canEdit]="sheetStatus.value()?.canEdit ?? false" (create)="creating.set(true)" (total)="sheetTotal.set($event)" />
+        <celeb-sheets-tab #sheetsTab [canEdit]="sheetStatus.value()?.canEdit ?? false" [immich]="sheetStatus.value()?.gallery?.immich ?? false"
+                          (create)="creating.set(true)" (importAlbums)="importingAlbums.set(true)" (total)="sheetTotal.set($event)" />
       </ui-tab>
       <ui-tab [label]="'Découvrir' | t" icon="fa:magnifying-glass">
         <ui-text-field class="search" [label]="'Rechercher une personnalité sur TMDB' | t" type="search" prefixIcon="fa:magnifying-glass" clearable
@@ -81,6 +83,9 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
       </ui-tab>
     </ui-tabs>
 
+    @if (importingAlbums()) {
+      <celeb-immich-albums-dialog (closed)="importingAlbums.set(false); sheetsTab.reload()" />
+    }
     <celeb-new-sheet-dialog [open]="creating()" [wikipedia]="sheetStatus.value()?.sources?.wikipedia ?? false" (closed)="creating.set(false)" />
 
     <ng-template #grid let-items>
@@ -116,6 +121,7 @@ export class PeoplePage {
   protected readonly sheetStatus = rxResource({ stream: () => this.sheets.status() });
   protected readonly sheetTotal = signal<number | null>(null);
   protected readonly creating = signal(false);
+  protected readonly importingAlbums = signal(false);
   protected readonly sheetsLabel = computed(() => {
     const count = this.sheetTotal();
     return count ? this.t('Fiches ({count})', { count }) : this.t('Fiches');
